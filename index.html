@@ -69,7 +69,16 @@
   #surfFade{ position:absolute; display:none; background:#000; opacity:0; transition:opacity .6s; pointer-events:none; }
   #surfPrompt{ position:fixed; left:50%; bottom:24%; transform:translateX(-50%); display:none; z-index:30; pointer-events:none;
     font-family:'Press Start 2P',monospace; font-size:clamp(8px,2.2vw,12px); color:#ffe9a8; background:rgba(20,12,4,0.72); border:2px solid #c9a227; padding:8px 12px; text-align:center; white-space:nowrap; }
-  #shopList{ max-height:52vh; overflow-y:auto; width:100%; }
+  #shopList{ max-height:48vh; overflow-y:auto; width:100%; }
+  .shop-panel{ width:min(94vw,720px); border:3px solid var(--c-purpleLight); background:rgba(20,12,20,0.95); padding:10px; }
+  #shopList .inv-actions button{ white-space:nowrap; }
+  #shopTabs{ display:flex; gap:6px; }
+  .shop-tab{ font-family:'Press Start 2P',monospace; font-size:clamp(8px,2.2vw,11px); background:transparent; color:var(--c-stoneLight); border:2px solid var(--c-stoneMid); padding:8px 14px; cursor:pointer; pointer-events:auto; }
+  .shop-tab.on{ background:var(--c-purpleDeep); color:var(--c-gold); border-color:var(--c-gold); }
+  .shop-head{ font-size:8px; color:var(--c-gold); text-align:left; padding:10px 4px 4px; }
+  .shop-note{ font-size:8px; color:var(--c-stoneLight); line-height:1.8; text-align:left; padding:8px 4px; }
+  #stoneList{ display:flex; flex-direction:column; gap:10px; align-items:center; }
+  #stoneList .btn{ border-color:#b860ff; color:#e8d8ff; min-width:200px; }
   #shopList .inv-actions button{ white-space:nowrap; }
   .pad-focus{ outline:3px solid #ffd24a !important; outline-offset:2px; box-shadow:0 0 12px rgba(255,210,74,0.6) !important; }
   #loadbar{ width:min(70vw,360px); height:18px; border:3px solid var(--c-stoneLight); background:#000; }
@@ -225,10 +234,18 @@
 
 <div id="shopScreen" class="overlay hidden">
   <div class="title-big" style="font-size:15px;color:var(--c-gold)">THE WANDERING ARMOURER</div>
-  <div class="title-sub" style="opacity:.85">"FINE BLADES AND STOUT SHIELDS FOR THOSE BRAVE ENOUGH TO GO BACK DOWN."</div>
-  <div class="title-sub" id="shopGold"></div>
-  <div id="invPanel"><div id="shopList"></div></div>
+  <div class="title-sub" id="shopQuote" style="opacity:.85"></div>
+  <div class="title-sub" id="shopGold" style="color:var(--c-gold)"></div>
+  <div id="shopTabs"><button class="shop-tab" data-tab="buy">BUY</button><button class="shop-tab" data-tab="sell">SELL</button><button class="shop-tab" data-tab="job">JOBS</button></div>
+  <div class="shop-panel"><div id="shopList"></div></div>
   <button class="btn" id="btnShopClose">LEAVE THE CART</button>
+</div>
+
+<div id="stoneScreen" class="overlay hidden">
+  <div class="title-big" style="font-size:15px;color:#c89aff">THE STANDING STONE</div>
+  <div class="title-sub" id="stoneSub" style="opacity:.9"></div>
+  <div id="stoneList"></div>
+  <button class="btn" id="btnStoneClose">STEP AWAY</button>
 </div>
 
 <div id="invScreen" class="overlay hidden">
@@ -244,8 +261,9 @@
   <div class="title-big" style="color:var(--c-bloodBright)">YOU DIED</div>
   <div class="title-sub" id="goCause" style="color:var(--c-bloodBright); opacity:0.85;"></div>
   <div class="stat-row" id="goStats"></div>
+  <button class="btn" id="btnWake">WAKE IN THE MEADOW</button>
   <button class="btn" id="btnLoadSave" style="display:none">LOAD LAST SAVE</button>
-  <button class="btn" id="btnRestart1">NEW DESCENT</button>
+  <button class="btn" id="btnRestart1">START A NEW GAME</button>
 </div>
 
 <div id="victoryScreen" class="overlay hidden">
@@ -623,6 +641,7 @@ const S={
   lidSlide(o,t){ nz(o,t,1.6,0.5,{f:300,Q:1.4,att:0.2}); nz(o,t,1.6,0.25,{type:'lowpass',f:200,att:0.3,brown:true}); os(o,t+1.5,0.3,0.4,{f:80,f1:40}); },
   treasure(o,t){ for(let i=0;i<8;i++){ const f=rnd(1800,3200); os(o,t+i*0.05,0.3,0.09,{f}); } for(let i=0;i<4;i++) os(o,t+0.3+i*0.1,0.9,0.07,{f:1174*Math.pow(2,[0,4,7,12][i]/12)}); },
   stepGrass(o,t){ nz(o,t,0.14,0.32,{type:'highpass',f:1600,att:0.02}); nz(o,t,0.07,0.22,{type:'lowpass',f:500}); },
+  cricket(o,t){ const f=rnd(4100,4800), n=rndi(3,5); for(let i=0;i<n;i++) os(o,t+i*0.048,0.028,0.045,{f,f1:f*0.97,type:'triangle'}); },
   bird(o,t){ const base=rnd(2200,3600), n=rndi(2,5); for(let i=0;i<n;i++){ const tt=t+i*rnd(0.08,0.16); os(o,tt,0.09,0.12,{f:base*rnd(0.9,1.15),f1:base*rnd(1.2,1.6)}); os(o,tt+0.05,0.06,0.06,{f:base*1.5,f1:base*0.9}); } },
   fizzle(o,t){ nz(o,t,0.6,0.5,{type:'highpass',f:3000,f1:900,att:0.01}); os(o,t,0.2,0.2,{f:120,f1:60}); },
   ignite(o,t){ nz(o,t,0.5,0.7,{f:400,f1:2600,Q:1.2,att:0.03}); os(o,t,0.4,0.3,{f:90,f1:180}); for(let i=0;i<12;i++) nz(o,t+0.1+i*rnd(0.03,0.08),0.012,0.35,{type:'highpass',f:rnd(2000,4500)}); },
@@ -1461,7 +1480,8 @@ function newPlayer(){
     facing:{x:0,y:1}, facingDir:'down', moving:false, animT:0, attackCd:0, hitFlash:0, invuln:0, speed:3.0, slowT:0,
     poisonT:0, poisonTick:0, poisonDmg:0, stairsCooldown:0, _lastTile:-1,
     inventory:[], invCap:8, equipped:{weapon:null, armor:null, shield:null, extender:null, torch:null},
-    ang:Math.PI/2, atkMalus:0, sporeCloud:null, chargeT:0, chargeHold:0, _chargeTick:0
+    ang:Math.PI/2, atkMalus:0, sporeCloud:null, chargeT:0, chargeHold:0, _chargeTick:0,
+    bank:0, runeKeys:0, waystones:[], job:null, jobOffer:null, jobsDone:0, deepest:0, tod:9, shop:null
   };
 }
 function atkTotal(p){ return Math.max(1, p.baseAtk-(p.atkMalus||0)) + (p.equipped.weapon? p.equipped.weapon.atk:0); }
@@ -1486,6 +1506,7 @@ function buildFloor(depth){
   setupMudPit(dun,depth);
   setupCharnelChamber(dun,depth);
   setupTomb(dun,depth);
+  setupWaystone(dun,depth);
   Game.dungeon=dun; Game.monsters=[]; Game.items=[]; Game.projectiles=[]; Game.particles=[]; Game.clouds=[]; Game.crushTraps=[]; Game.corpses=[];
   const p=Game.player;
   p.x=dun.start.cx+0.5; p.y=dun.start.cy+0.5;
@@ -1547,11 +1568,14 @@ function buildFloor(depth){
     if(kind==='potion_sleep') it.sleep = rollSleepPotion(depth);
     Game.items.push(it);
   }
-  if(depth===START_DEPTH){
-    // starting-floor testing aid: both new weapon toys lie in the start room
-    const s1=randomFloorSpot(dun,dun.start), s2=randomFloorSpot(dun,dun.start);
-    Game.items.push({kind:'extender', x:s1.x, y:s1.y, amt:1});
-    Game.items.push({kind:'gear', gear:{...WEAPONS.find(w=>w.id==='energy')}, x:s2.x, y:s2.y, amt:1});
+  if(dun.waystone && !(p.waystones||[]).includes(depth)){
+    // the key that wakes this floor's waystone lies in one of the rooms farthest from it
+    const wr=dun.waystone.room;
+    const cands=dun.rooms.filter(rr=>rr!==wr && rr!==dun.start && rr!==dun.treasureRoom && rr!==dun.wargDenRoom && rr!==dun.mudRoom && rr!==dun.tombRoom && rr!==dun.vaultRoom)
+      .sort((a,b)=>dist(b.cx,b.cy,wr.cx,wr.cy)-dist(a.cx,a.cy,wr.cx,wr.cy));
+    const far=cands.slice(0,3);
+    const sp=randomFloorSpot(dun,pick(far.length?far:dun.rooms));
+    Game.items.push({kind:'runekey', x:sp.x, y:sp.y, amt:1, depth});
   }
   // any lava river with no permanent bridge needs a spell somewhere else on this floor to cross it
   const unbridgedRivers = dun.lavaRivers.filter(rv=>!rv.bridged);
@@ -1664,6 +1688,50 @@ function buildFloor(depth){
     }
   }
   log(floorLabel(depth));
+  if(dun.waystone) log((p.waystones||[]).includes(depth)? 'YOUR WAYSTONE STANDS ON THIS FLOOR' : 'A SLEEPING WAYSTONE STANDS SOMEWHERE ON THIS FLOOR');
+}
+
+/* ================= WAYSTONES =================
+   Floors 5, 10 and 15 each hold a standing stone. The rune key hidden on the same floor wakes it;
+   once awake it carries you up to the meadow, and the meadow's own stone brings you back down. */
+const WAYSTONE_FLOORS=[5,10,15];
+function setupWaystone(dun,depth){
+  dun.waystone=null; if(!dun.props) dun.props=[];
+  if(!WAYSTONE_FLOORS.includes(depth)) return;
+  const banned=new Set([dun.start,dun.stairsRoom,dun.stairsUpRoom,dun.treasureRoom,dun.vaultRoom,dun.wargDenRoom,dun.crushTestRoom,dun.mudRoom,dun.charnelRoom,dun.tombRoom].filter(Boolean));
+  const ok=dun.rooms.filter(r=>!banned.has(r) && r.w>=3 && r.h>=3);
+  const r=ok.length? pick(ok) : dun.rooms.find(rr=>rr!==dun.stairsRoom && rr!==dun.stairsUpRoom) || dun.start;
+  let x=r.cx+0.5, y=r.cy+0.5;
+  if(dun.get(r.cx,r.cy)!==T_FLOOR){ const sp=randomFloorSpot(dun,r); x=sp.x; y=sp.y; }
+  const q={type:'waystone', x, y, r:0.36, depth, room:r};
+  dun.props.push(q); dun.waystone=q;
+}
+function updateWaystone(dt){
+  const dun=Game.dungeon, p=Game.player, q=dun && dun.waystone; if(!q) return;
+  if(!p.waystones) p.waystones=[];
+  const awake=p.waystones.includes(q.depth), d=dist(q.x,q.y,p.x,p.y);
+  if(d<1.8 && !p._nearStone){
+    p._nearStone=true;
+    if(awake) log('YOUR WAYSTONE HUMS — PRESS E OR HIT TO RIDE IT UP TO THE MEADOW');
+    else if((p.runeKeys||0)>0) log('A SLEEPING WAYSTONE WITH A KEYHOLE — PRESS E OR HIT TO TURN YOUR RUNE KEY');
+    else log('A SLEEPING WAYSTONE. ITS RUNE KEY IS HIDDEN SOMEWHERE ON THIS FLOOR');
+  }
+  if(d>2.4) p._nearStone=false;
+  if(p._stoneCd>0) p._stoneCd-=dt;
+  if(d<1.45 && Game.state==='playing' && (Game.keys['KeyE']||Game.attackHeld) && !(p._stoneCd>0)){
+    p._stoneCd=1.2;
+    if(awake){
+      log('THE RUNES BLAZE — THE STONE LIFTS YOU TOWARD THE DAYLIGHT');
+      startTeleport('up'); Game.teleport.target='surface';
+    } else if((p.runeKeys||0)>0){
+      p.runeKeys--; p.waystones.push(q.depth); p.waystones.sort((a,b)=>a-b);
+      snd(S.gemSet,q.x,q.y,{vol:1}); snd(S.tombOpen,q.x,q.y,{vol:0.8,wet:0.6});
+      Game.shake=4; spawnParticles(q.x,q.y,'#b860ff',18); padRumble(0.6,0.3,0.2);
+      log('THE KEY TURNS. THE WAYSTONE OF FLOOR '+q.depth+' AWAKENS!');
+      log('ITS TWIN IN THE MEADOW CAN NOW BRING YOU STRAIGHT BACK HERE');
+      saveGame(null);
+    } else log("THE WAYSTONE IS COLD. FIND THIS FLOOR'S RUNE KEY");
+  }
 }
 
 /* ================= EGYPTIAN TOMB =================
@@ -2066,8 +2134,8 @@ document.getElementById('btnSaveQuit').addEventListener('click', ()=>{
   hide('pauseScreen'); Game.state='title'; stopMusic(); refreshSaveUI(); show('titleScreen'); startTitleMusic();
 });
 // save automatically if the tab is hidden or closed mid-run (phones kill background tabs)
-document.addEventListener('visibilitychange', ()=>{ if(document.hidden && ['playing','paused','inventory','surface','shop'].includes(Game.state)) saveGame(null); });
-window.addEventListener('pagehide', ()=>{ if(['playing','paused','inventory','surface','shop'].includes(Game.state)) saveGame(null); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && ['playing','paused','inventory','surface','shop','stone'].includes(Game.state)) saveGame(null); });
+window.addEventListener('pagehide', ()=>{ if(['playing','paused','inventory','surface','shop','stone'].includes(Game.state)) saveGame(null); });
 refreshSaveUI();
 
 
@@ -2122,6 +2190,7 @@ function pollPad(){
       if(down(0)){ const el=list[idx]; el.click(); }
     }
     if(ov.id==='shopScreen' && down(1)) closeShop();
+    if(ov.id==='stoneScreen' && down(1)) closeStone();
     if(down(1) || down(3) && ov.id==='invScreen'){ if(ov.id==='invScreen') toggleInventory(); else if(ov.id==='pauseScreen') togglePause(); }
     if(down(9) && ov.id==='pauseScreen') togglePause();
   } else {
@@ -2283,6 +2352,10 @@ uniform highp sampler2DShadow uShadow;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.); }
 float shadowF(vec4 L, float bias){ vec3 p=L.xyz/L.w*0.5+0.5; if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.) return 1.; float s=0.; vec2 ts=vec2(1./uShadowRes);
   for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) s+=texture(uShadow, vec3(p.xy+vec2(x,y)*ts*1.2, p.z-bias)); return s/9.; }
+uniform vec3 uPL0, uPC0, uPL1, uPC1;
+vec3 plA(vec3 w, vec3 n, vec3 lp, vec3 lc){ vec3 L=lp-w; float d=length(L); float a=(1.-smoothstep(4.5,11.,d))/(1.+d*d*0.55); return lc*a*(max(dot(n,L/max(d,1e-3)),0.)+0.12); }
+vec3 plights(vec3 w, vec3 n){ return plA(w,n,uPL0,uPC0)+plA(w,n,uPL1,uPC1); }
+vec3 plightsG(vec3 w){ vec3 a=uPL0-w, b=uPL1-w; return plA(w,normalize(a),uPL0,uPC0)*0.7+plA(w,normalize(b),uPL1,uPC1)*0.7; }
 vec3 finish(vec3 col, vec3 w){ vec3 d=pow(aces(col),vec3(1./2.2)); float f=smoothstep(uFogNear,uFogFar,distance(uCam,w)); return mix(d,uFogCol,f*0.92); }`;
 const LIT_FS=`#version 300 es
 precision highp float;
@@ -2315,7 +2388,7 @@ void main(){
   vec3 hemi=mix(uGround,uSky,n.y*0.5+0.5);
   vec3 V=normalize(uCam-vW), H=normalize(V+uSunDir);
   float spec=pow(max(dot(n,H),0.), mix(90.,8.,uRough))*uSpec*(1.-uRough)*ndl;
-  vec3 col=base*(uSunCol*ndl*sh+hemi)+uSunCol*spec*sh+uEmis;
+  vec3 col=base*(uSunCol*ndl*sh+hemi+plights(vW,n))+uSunCol*spec*sh+uEmis;
   if(uDepthFade>0.5) col*=mix(0.03,1.,smoothstep(-3.0,0.2,vW.y));
   o=vec4(finish(col,vW),1.);
 }`;
@@ -2344,7 +2417,7 @@ out vec4 o;
 void main(){
   vec3 base=mix(vec3(0.03,0.07,0.015), vTint, smoothstep(0.,1.,vH));
   float sh=shadowF(vL,0.003);
-  vec3 col=base*(uSunCol*(0.45+0.55*vH)*sh*0.85 + mix(uGround,uSky,0.7)*0.9) + vec3(0.25,0.35,0.05)*pow(vH,3.)*sh*0.15;
+  vec3 col=base*(uSunCol*(0.45+0.55*vH)*sh*0.85 + mix(uGround,uSky,0.7)*0.9 + plightsG(vW)*(0.4+0.6*vH)) + uSunCol*vec3(0.11,0.15,0.02)*pow(vH,3.)*sh*0.15;
   o=vec4(finish(col,vW),1.);
 }`;
 const SKY_VS=`#version 300 es
@@ -2353,22 +2426,30 @@ out vec2 vP; void main(){ vP=P[gl_VertexID]; gl_Position=vec4(vP,0.9999,1.); }`;
 const SKY_FS=`#version 300 es
 precision highp float;
 in vec2 vP; uniform mat4 uInvVP; uniform vec3 uCam, uSunDir; uniform float uTime; uniform vec3 uFogCol;
+uniform vec3 uZen, uMoonDir, uCloudCol, uSunTint; uniform float uNight, uSunVis;
 out vec4 o;
 float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float nz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float s=0., a=0.5; for(int k=0;k<5;k++){ s+=nz(p)*a; p*=2.03; a*=0.5; } return s; }
 void main(){
   vec4 w=uInvVP*vec4(vP,1.,1.); vec3 d=normalize(w.xyz/w.w-uCam);
-  vec3 zen=vec3(0.24,0.46,0.82), hor=uFogCol;
+  vec3 zen=uZen, hor=uFogCol;
   vec3 col=mix(hor,zen,pow(clamp(d.y,0.,1.),0.5));
-  if(d.y<0.) col=mix(hor,vec3(0.42,0.5,0.4),clamp(-d.y*5.,0.,1.));
+  if(d.y<0.) col=mix(hor,hor*vec3(0.55,0.62,0.5),clamp(-d.y*5.,0.,1.));
   float sd=max(dot(d,uSunDir),0.);
-  col+=vec3(1.,0.92,0.75)*(pow(sd,900.)*6.+pow(sd,24.)*0.22+pow(sd,4.)*0.06);
+  col+=uSunTint*(pow(sd,900.)*6.+pow(sd,24.)*0.22+pow(sd,4.)*0.06)*uSunVis;
+  if(uNight>0.01 && d.y>0.){
+    vec2 sp=d.xz/(d.y+0.35)*150.; float h=hsh(floor(sp));
+    float st=step(0.9962,h)*(0.55+0.45*sin(uTime*2.3+h*97.));
+    col+=vec3(0.9,0.93,1.)*st*uNight*smoothstep(0.,0.22,d.y);
+    float md=max(dot(d,normalize(uMoonDir)),0.);
+    col+=vec3(0.86,0.9,1.)*(smoothstep(0.99935,0.9996,md)*1.5+pow(md,70.)*0.10)*uNight;
+  }
   if(d.y>0.01){
     vec2 cp=d.xz/(d.y+0.08)*0.9+vec2(uTime*0.012,uTime*0.004);
     float c=fbm(cp*1.3); c=smoothstep(0.48,0.82,c);
     vec3 cc=mix(vec3(0.8,0.83,0.88),vec3(1.0,0.99,0.96),clamp(fbm(cp*1.3+vec2(0.15,0.1))*1.4-0.2+sd*0.4,0.,1.));
-    col=mix(col,cc,c*smoothstep(0.01,0.2,d.y)*0.9);
+    col=mix(col,cc*uCloudCol,c*smoothstep(0.01,0.2,d.y)*0.9);
   }
   o=vec4(col,1.);
 }`;
@@ -2481,6 +2562,7 @@ function seSetCommon(prog,cam,light,shadowUnit=3){
   if(u.uCam) gl.uniform3fv(u.uCam,cam.pos); if(u.uFogCol) gl.uniform3fv(u.uFogCol,light.fog);
   if(u.uFogNear) gl.uniform1f(u.uFogNear,light.fogNear); if(u.uFogFar) gl.uniform1f(u.uFogFar,light.fogFar);
   if(u.uShadowRes) gl.uniform1f(u.uShadowRes,SE.shadowRes);
+  if(u.uPL0){ const pl=light.pl||[[0,-99,0],[0,-99,0]], pc=light.pc||[[0,0,0],[0,0,0]]; gl.uniform3fv(u.uPL0,pl[0]); gl.uniform3fv(u.uPC0,pc[0]); gl.uniform3fv(u.uPL1,pl[1]); gl.uniform3fv(u.uPC1,pc[1]); }
   if(u.uShadow){ gl.activeTexture(gl.TEXTURE0+shadowUnit); gl.bindTexture(gl.TEXTURE_2D,SE.shadowTex); gl.uniform1i(u.uShadow,shadowUnit); }
 }
 function seDraw(prog,o,depthPass){
@@ -2583,6 +2665,29 @@ const KEEPER_CLIPS={idle:1, greet:2, talk:0, nod:2};
 const KEEPER_POS=(()=>{ const fx=-0.58, fz=-0.81, rx=-0.81, rz=0.58; return [CART_POS[0]+fx*1.3+rx*1.6, 0, CART_POS[2]+fz*1.3+rz*1.6]; })();
 const KEEPER_YAW=Math.atan2(-0.58,-0.81);
 const PATH={a:[0,2.4], b:[2.6,7.2], c:[5.6,10.8]};
+// the meadow's standing stone, beside the hole — twin of the waystones below
+const STONE_POS=[-3.6,0,5.4], STONE_YAW=Math.atan2(0.4+3.6,3.4-5.4);
+// a lantern post on the far side of the cart's front, lit after dark
+const LAMP_POS=[CART_POS[0]-0.58*1.7+0.81*1.5, 0, CART_POS[2]-0.81*1.7-0.58*1.5];
+function swSkyState(tod){
+  const a=(tod-6)/12*Math.PI, sa=Math.sin(a);
+  const sm=(e0,e1,x)=>{ const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0))); return t*t*(3-2*t); };
+  const L=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
+  const nrm=v=>{ const l=Math.hypot(...v); return v.map(x=>x/l); };
+  const day=sm(-0.14,0.24,sa), dusk=day*(1-sm(0.05,0.5,sa)), night=1-day;
+  const sun=nrm([Math.cos(a)*0.78, sa*0.82+0.04, -0.46]), moon=nrm([-Math.cos(a)*0.55, Math.max(0.25,-sa*0.8+0.25), 0.42]);
+  const useSun=day>0.2, sunI=sm(0.2,0.5,day), moonI=1-sm(0.05,0.2,day);
+  const dn=(n,d,u)=>L(L(n,d,day),u,dusk);
+  return { day, dusk, night, sunDir:sun, moonDir:moon,
+    dir: useSun? sun : moon,
+    col: useSun? L([2.25,2.05,1.78],[2.3,1.2,0.58],dusk).map(v=>v*sunI) : [0.12,0.15,0.27].map(v=>v*moonI),
+    sky: dn([0.018,0.025,0.06],[0.34,0.45,0.64],[0.36,0.28,0.33]),
+    ground: L([0.01,0.012,0.02],[0.12,0.14,0.07],day),
+    fog: dn([0.025,0.035,0.075],[0.78,0.86,0.93],[0.86,0.56,0.42]),
+    zen: dn([0.004,0.008,0.032],[0.24,0.46,0.82],[0.22,0.25,0.5]),
+    cloud: dn([0.05,0.06,0.1],[1,1,1],[1.0,0.72,0.58]),
+    sunTint: L([1,0.92,0.75],[1,0.58,0.32],dusk), sunVis: sm(-0.06,0.03,sun[1]) };
+}
 function srnd(seed){ let s=seed>>>0||1; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
 
 /* ---------- procedural textures ---------- */
@@ -2669,6 +2774,7 @@ function swBuildGrass(count){
   const blade=[-0.5,0,0, 0.5,0,0, -0.32,0.5,0, 0.32,0.5,0, 0,1,0], idx=[0,1,2,1,3,2,2,3,4];
   const off=[], sc=[], rot=[], tint=[];
   const avoid=(x,z)=>{ if(x>HOLE.x0-0.25&&x<HOLE.x1+0.25&&z>HOLE.z0-0.25&&z<HOLE.z1+0.25) return true; if(Math.hypot(x-CART_POS[0],z-CART_POS[2])<1.5) return true;
+    if(Math.hypot(x-STONE_POS[0],z-STONE_POS[2])<0.75 || Math.hypot(x-LAMP_POS[0],z-LAMP_POS[2])<0.3) return true;
     for(const [a,b] of [[PATH.a,PATH.b],[PATH.b,PATH.c]]){ const px=x-a[0], pz=z-a[1], bx=b[0]-a[0], bz=b[1]-a[1]; const h=Math.max(0,Math.min(1,(px*bx+pz*bz)/(bx*bx+bz*bz))); if(Math.hypot(px-bx*h,pz-bz*h)<0.75) return true; } return false; };
   let n=0;
   while(n<count){ const r=Math.sqrt(R())*27, a=R()*Math.PI*2, x=Math.cos(a)*r, z=Math.sin(a)*r; if(avoid(x,z)) continue;
@@ -2778,6 +2884,7 @@ function swCollect(node,parent,out){
   for(const c of node.children) swCollect(c,m,out);
 }
 function swHeroEquip(p){
+  SW.heldLight = (p.equipped.torch && torchLit(p.equipped.torch))? 'torch' : (p.equipped.weapon && p.equipped.weapon.glow)? hexLin(p.equipped.weapon.color).map(v=>v*p.equipped.weapon.glow*3.2) : null;
   // reflect what you're actually carrying
   const H=SW.hero, w=p.equipped.weapon;
   const bc = w? hexLin(w.color||'#c9a85c') : hexLin('#c9a85c');
@@ -2796,6 +2903,21 @@ async function swInit(canvas,glbBuffer,keeperBuffer){
   const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   swBuildGrass(mobile? 22000 : 52000);
   swBuildHero();
+  // the standing stone: a rough grey slab with runes cut down its face
+  { const stone=gJitter(geoBox(0.95,2.55,0.6,hexLin('#5e5b60'),0,1.27,0),0.14,11);
+    const foot=gJitter(geoBox(1.35,0.3,0.95,hexLin('#5d6a4a'),0,0.08,0),0.25,3);
+    SW.stoneMesh=seMesh(gMerge([stone,foot]));
+    const runes=[]; for(let i=0;i<6;i++){ const y=0.75+i*0.26, w=i%2?0.16:0.22; runes.push(geoBox(w,0.05,0.04,[1,1,1],0,y,0.33), geoBox(0.05,0.17,0.04,[1,1,1],(i%3-1)*0.05,y-0.06,0.33)); }
+    SW.runeMesh=seMesh(gMerge(runes));
+    SW.stoneM=M4.trs(STONE_POS[0],0,STONE_POS[2],0,STONE_YAW,0,1);
+    SW.colliders.push({x:STONE_POS[0],z:STONE_POS[2],r:0.62}); }
+  // the lantern post
+  { const post=geoCyl(0.045,0.06,0,2.05,7,hexLin('#3a2a1a')), arm=geoBox(0.5,0.05,0.05,hexLin('#3a2a1a'),0.22,2.0,0);
+    SW.postMesh=seMesh(gMerge([post,arm]));
+    SW.lampMesh=seMesh(gMerge([geoBox(0.17,0.24,0.17,[1,1,1],0.42,1.78,0), geoBox(0.22,0.04,0.22,hexLin('#2a1e12'),0.42,1.92,0)]));
+    SW.lampM=M4.trs(LAMP_POS[0],0,LAMP_POS[2],0,KEEPER_YAW+1.2,0,1);
+    SW.lampLight=M4.xf(SW.lampM,0.42,1.78,0);
+    SW.colliders.push({x:LAMP_POS[0],z:LAMP_POS[2],r:0.12}); }
   // the trader's cart
   if(glbBuffer){
     const cart=await seLoadGLB(glbBuffer);
@@ -2845,6 +2967,7 @@ function swKeeperUpdate(dt){
 function swStart(mode){
   const P=SW.player;
   if(mode==='emerge'){ P.x=0; P.z=HOLE.z0+0.35; P.h=0; SW.mode='emerge'; }
+  else if(mode==='waystone'){ const fx=Math.sin(STONE_YAW), fz=Math.cos(STONE_YAW); P.x=STONE_POS[0]+fx*1.5; P.z=STONE_POS[2]+fz*1.5; P.h=Math.atan2(CART_POS[0]-P.x,CART_POS[2]-P.z); SW.mode='free'; }
   else { P.x=0.4; P.z=HOLE.z1+1.4; P.h=0; SW.mode='free'; }
   P.y=swGroundY(P.x,P.z); P.speed=0; SW.modeT=0; SW.holeLock=true;
   SW.cam.yaw=P.h; const f=[Math.sin(P.h),Math.cos(P.h)]; SW.cam.pos=[P.x-f[0]*3.2, 2.6, P.z-f[1]*3.2];
@@ -2885,16 +3008,25 @@ function swUpdate(dt,inp){
   for(let a=0;a<3;a++) SW.cam.pos[a]+=(want[a]-SW.cam.pos[a])*Math.min(1,dt*5);
   SW.cam.target=[P.x+cf[0]*1.2, P.y+1.35, P.z+cf[1]*1.2];
   const nearCart = Math.hypot(P.x-CART_POS[0],P.z-CART_POS[2])<SW.cartRadius+1.6 || (SW.keeper && Math.hypot(P.x-KEEPER_POS[0],P.z-KEEPER_POS[2])<2.3);
-  return {nearCart, descendDone: SW.mode==='descend' && SW.modeT>1.6, moved, keeperSaid};
+  const nearStone = Math.hypot(P.x-STONE_POS[0],P.z-STONE_POS[2])<2.0;
+  return {nearCart, nearStone, descendDone: SW.mode==='descend' && SW.modeT>1.6, moved, keeperSaid};
 }
 function swRender(W,Hh){
   const gl=SE.gl, P=SW.player;
   const CO=SW.camOverride; const cam={pos:CO?CO.pos:SW.cam.pos}; const view=M4.lookAt(cam.pos,CO?CO.target:SW.cam.target,[0,1,0]); const proj=M4.persp(1.05,W/Hh,0.08,420);
   cam.vp=M4.mul(proj,view);
-  const sun=[0.52,0.7,-0.49], sl=Math.hypot(...sun); const sd=sun.map(v=>v/sl);
+  const SK=swSkyState(SW.tod??9); SW.sky=SK; const sd=SK.dir;
   const cx=Math.round(P.x), cz=Math.round(P.z);
   const lview=M4.lookAt([cx+sd[0]*60,sd[1]*60,cz+sd[2]*60],[cx,0,cz],[0,1,0]);
-  const light={dir:sd, col:[2.25,2.05,1.78], sky:[0.34,0.45,0.64], ground:[0.12,0.14,0.07], fog:[0.78,0.86,0.93], fogNear:30, fogFar:330, vp:M4.mul(M4.ortho(-20,20,-20,20,1,140),lview)};
+  // two little lights for the dark: whatever the ranger holds, and the cart's lantern
+  const fl=0.85+0.15*Math.sin(SW.t*17)*Math.sin(SW.t*5.3);
+  const hx=Math.sin(P.h), hz=Math.cos(P.h), rx=-Math.cos(P.h), rz=Math.sin(P.h);
+  let pl0=[0,-99,0], pc0=[0,0,0];
+  if(SW.heldLight==='torch'){ pl0=[P.x-rx*0.38+hx*0.3, P.y+1.6, P.z-rz*0.38+hz*0.3]; pc0=[2.6,1.4,0.55].map(v=>v*fl); }
+  else if(SW.heldLight){ pl0=[P.x+rx*0.4+hx*0.4, P.y+1.3, P.z+rz*0.4+hz*0.4]; pc0=SW.heldLight; }
+  const lampOn=Math.max(0,Math.min(1,(SK.night-0.25)*2));
+  const pl1=SW.lampLight||[0,-99,0], pc1=[2.4,1.5,0.6].map(v=>v*lampOn*fl);
+  const light={dir:sd, col:SK.col, sky:SK.sky, ground:SK.ground, fog:SK.fog, fogNear:30-SK.night*12, fogFar:330-SK.night*170, vp:M4.mul(M4.ortho(-20,20,-20,20,1,140),lview), pl:[pl0,pl1], pc:[pc0,pc1]};
   // scene list
   const H=SW.hero; const heroParts=[];
   swCollect(H.root,M4.trs(P.x,P.y,P.z,0,P.h,0,1),heroParts);
@@ -2911,6 +3043,11 @@ function swRender(W,Hh){
     {mesh:SW.flowerMesh,model:ID,rough:0.7,spec:0.1,emis:[0.02,0.02,0.02]},
     ...SW.cart,
   ];
+  if(SW.stoneMesh){ const aw=(Game.player&&Game.player.waystones||[]).length>0, pu=0.75+0.25*Math.sin(SW.t*2.2);
+    world.push({mesh:SW.stoneMesh, model:SW.stoneM, rough:0.95, spec:0.08});
+    world.push({mesh:SW.runeMesh, model:SW.stoneM, base:aw?[0.5,0.3,0.7]:[0.05,0.045,0.06], rough:0.6, spec:0.2, emis:aw?[0.75*pu,0.32*pu,1.5*pu]:[0,0,0]});
+    world.push({mesh:SW.postMesh, model:SW.lampM, rough:0.95, spec:0.05});
+    world.push({mesh:SW.lampMesh, model:SW.lampM, base:[0.9,0.75,0.4], rough:0.5, spec:0.4, emis:[2.2*lampOn*fl,1.35*lampOn*fl,0.5*lampOn*fl]}); }
   if(SW.keeper){ const K=SW.keeper; const m=M4.mul(M4.trs(KEEPER_POS[0],0,KEEPER_POS[2],0,K.yaw,0,K.scale),M4.trs(K.off[0],K.off[1],K.off[2],0,0,0,1));
     for(const pt of K.S.parts) world.push({mesh:pt.mesh, model:m, tex:pt.tex, base:pt.base, rough:0.85, spec:0.15, double:pt.double}); }
   const casters=[...world,...heroParts];
@@ -2922,10 +3059,12 @@ function swRender(W,Hh){
   for(const o of casters) if(o.mesh!==SW.flowerMesh) seDraw(SE.depth,o,true);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,Hh);
-  gl.clearColor(0.78,0.86,0.93,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(SK.fog[0],SK.fog[1],SK.fog[2],1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   // sky
   gl.disable(gl.DEPTH_TEST); gl.useProgram(SE.sky.p);
   gl.uniformMatrix4fv(SE.sky.u.uInvVP,false,M4.inv(cam.vp)); gl.uniform3fv(SE.sky.u.uCam,cam.pos); gl.uniform3fv(SE.sky.u.uSunDir,sd); gl.uniform1f(SE.sky.u.uTime,SW.t); gl.uniform3fv(SE.sky.u.uFogCol,light.fog);
+  const su=SE.sky.u; gl.uniform3fv(su.uZen,SK.zen); gl.uniform3fv(su.uMoonDir,SK.moonDir); gl.uniform3fv(su.uCloudCol,SK.cloud); gl.uniform3fv(su.uSunTint,SK.sunTint); gl.uniform1f(su.uNight,SK.night); gl.uniform1f(su.uSunVis,SK.sunVis);
+  gl.uniform3fv(su.uSunDir,SK.sunDir);
   gl.bindVertexArray(SE.skyVao); gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);
   // lit geometry
@@ -2939,18 +3078,18 @@ function swRender(W,Hh){
   // grass
   gl.useProgram(SE.grass.p); seSetCommon(SE.grass,cam,light);
   gl.uniform1f(SE.grass.u.uTime,SW.t); gl.uniform3fv(SE.grass.u.uPlayer,[P.x,P.y,P.z]);
-  gl.disable(gl.CULL_FACE); gl.bindVertexArray(SW.grass.vao); gl.drawElementsInstanced(gl.TRIANGLES,9,gl.UNSIGNED_SHORT,0,SW.grass.count);
+  gl.disable(gl.CULL_FACE); gl.bindVertexArray(SW.grass.vao); gl.drawElementsInstanced(gl.TRIANGLES,9,gl.UNSIGNED_SHORT,0,Math.floor(SW.grass.count*(SW.grassFrac??1)));
   gl.bindVertexArray(null);
 }
 
 /* ================= THE SURFACE: tying it into the game ================= */
-const SURF={active:false, inited:false, initing:null, eWas:false, stepAcc:0, birdT:2, firstVisit:true, fading:false};
+const SURF={active:false, inited:false, initing:null, eWas:false, stepAcc:0, birdT:2, cricketT:1, firstVisit:true, fading:false, q:1, ft:1/60, qT:0};
 function surfCanvasFit(){
   const g=document.getElementById('game'), c=document.getElementById('surf'), st=document.getElementById('stage');
   const r=g.getBoundingClientRect(), sr=st.getBoundingClientRect();
   c.style.left=(r.left-sr.left)+'px'; c.style.top=(r.top-sr.top)+'px'; c.style.width=r.width+'px'; c.style.height=r.height+'px';
   const f=document.getElementById('surfFade'); f.style.left=c.style.left; f.style.top=c.style.top; f.style.width=c.style.width; f.style.height=c.style.height;
-  const dpr=Math.min(window.devicePixelRatio||1, 1.75), w=Math.max(2,Math.round(r.width*dpr)), h=Math.max(2,Math.round(r.height*dpr));
+  const dpr=Math.min(window.devicePixelRatio||1, 1.75)*(SURF.q||1), w=Math.max(2,Math.round(r.width*dpr)), h=Math.max(2,Math.round(r.height*dpr));
   if(c.width!==w || c.height!==h){ c.width=w; c.height=h; }
 }
 function surfFadeTo(op){ const f=document.getElementById('surfFade'); f.style.display='block'; f.style.opacity=String(op); }
@@ -2990,9 +3129,18 @@ async function enterSurface(mode){
   SURF.active=true; SURF.eWas=true; Game.state='surface';
   surfCanvasFit();
   surfFadeTo(1); requestAnimationFrame(()=>requestAnimationFrame(()=>surfFadeTo(0)));
+  if(p.tod===undefined) p.tod=9; SW.tod=p.tod;
+  const dark=swSkyState(p.tod).night>0.6;
   if(mode==='start'){ log('A MEADOW, A CART, AND A HOLE INTO THE DARK'); log('A WOODEN SWORD AND AN EMPTY PURSE — THE DEPTHS HOLD THE GOLD'); log('WALK DOWN THE STEPS INTO THE HOLE WHEN YOU ARE READY'); }
-  else if(mode!=='stand') (SFX.stairsUp||SFX.stairs)();
-  if(mode!=='start' && (SURF.firstVisit || mode!=='stand')){ log('DAYLIGHT! YOU HAVE CLIMBED OUT OF THE DEPTHS'); log("A TRADER'S CART STANDS DOWN THE PATH — WEAPONS AND SHIELDS FOR GOLD"); }
+  else if(mode==='emerge') (SFX.stairsUp||SFX.stairs)();
+  if(mode==='emerge' || (mode==='stand' && SURF.firstVisit)){ log(dark? 'NIGHT AIR! YOU HAVE CLIMBED OUT OF THE DEPTHS' : 'DAYLIGHT! YOU HAVE CLIMBED OUT OF THE DEPTHS'); }
+  if(mode==='waystone') log('THE STANDING STONE SETS YOU DOWN IN THE MEADOW');
+  if(mode==='wake'){ log('YOU WAKE IN THE GRASS BESIDE THE HOLE, ACHING ALL OVER'); log('THE GOLD YOU CARRIED IS GONE — BUT YOUR GEAR AND THE STRONGBOX ARE SAFE'); }
+  if(mode!=='stand' && mode!=='start'){
+    if(p.gold>0){ p.bank=(p.bank||0)+p.gold; log('THE ARMOURER LOCKS YOUR '+p.gold+' GOLD IN HIS STRONGBOX'); p.gold=0; }
+    shopRestock();
+  }
+  if(!p.shop || !p.shop.items) shopRestock();
   SURF.firstVisit=false;
   saveGame('PROGRESS SAVED');
 }
@@ -3027,15 +3175,17 @@ function surfFrame(dt){
   if(live){
     const inp=surfInput();
     const p=Game.player; swHeroEquip(p);
-    const nearBefore=SW.player && Math.hypot(SW.player.x-CART_POS[0],SW.player.z-CART_POS[2])<SW.cartRadius+1.6;
+    p.tod=((p.tod??9)+dt/40)%24; SW.tod=p.tod;
+    const nearBefore=SW.player && (Math.hypot(SW.player.x-CART_POS[0],SW.player.z-CART_POS[2])<SW.cartRadius+1.6 || Math.hypot(SW.player.x-STONE_POS[0],SW.player.z-STONE_POS[2])<2.0);
     const useNow=!!(Game.keys['KeyE']) || (nearBefore && inp.attack);
-    if(nearBefore) inp.attack=false;        // at the cart, HIT trades instead of swinging
+    if(nearBefore) inp.attack=false;        // at the cart or the stone, HIT uses it instead of swinging
     const r=swUpdate(dt,inp);
     const pr=document.getElementById('surfPrompt');
-    if(r.nearCart){ pr.style.display='block'; if(useNow && !SURF.eWas){ openShop(); } }
+    if(r.nearCart){ pr.textContent='THE ARMOURER — PRESS E, X OR HIT TO TRADE'; pr.style.display='block'; if(useNow && !SURF.eWas){ openShop(); } }
+    else if(r.nearStone){ pr.textContent='THE STANDING STONE — PRESS E, X OR HIT'; pr.style.display='block'; if(useNow && !SURF.eWas){ openStone(); } }
     else pr.style.display='none';
     SURF.eWas=useNow;
-    if(r.keeperSaid==='greet' && Game.player.gold<80) log(pick(["THE ARMOURER SHRUGS: 'NO GOLD? THE DEPTHS ARE FULL OF IT. GO DOWN AND BRING SOME BACK.'","THE ARMOURER EYES YOUR WOODEN SWORD: 'COME BACK WITH COIN AND I'LL GIVE YOU REAL STEEL.'","THE ARMOURER WAVES: 'NOTHING IS FREE, FRIEND. THE HOLE IS THAT WAY.'"]));
+    if(r.keeperSaid==='greet' && (p.bank||0)<80) log(pick(["THE ARMOURER SHRUGS: 'NO GOLD? THE DEPTHS ARE FULL OF IT. GO DOWN AND BRING SOME BACK.'","THE ARMOURER EYES YOUR WOODEN SWORD: 'COME BACK WITH COIN AND I'LL GIVE YOU REAL STEEL.'","THE ARMOURER WAVES: 'NOTHING IS FREE, FRIEND. THE HOLE IS THAT WAY.'"]));
     else if(r.keeperSaid==='greet') log(pick(["THE ARMOURER WAVES: 'UP FROM THE ROT, ARE YOU? COME, LOOK!'","THE ARMOURER CALLS OUT: 'STILL BREATHING! THAT DESERVES A BETTER BLADE.'","THE ARMOURER BECKONS: 'GOLD FOR STEEL, FRIEND. THE DEPTHS WON'T WAIT.'"]));
     // walking down into the hole
     if(SW.mode==='descend' && SW.modeT>0.9 && !SURF.fading){ SURF.fading=true; surfFadeTo(1); }
@@ -3043,52 +3193,233 @@ function surfFrame(dt){
     // sounds of the field
     SURF.stepAcc+=r.moved;
     if(SURF.stepAcc>0.9){ SURF.stepAcc=0; snd(SW.player.y<-0.3? S.stepStone : S.stepGrass,null,null,{vol:0.5,pan:rnd(-0.15,0.15),wet:0.05}); }
-    SURF.birdT-=dt; if(SURF.birdT<=0){ SURF.birdT=rnd(1.2,4.5); snd(S.bird,null,null,{vol:rnd(0.25,0.6),pan:rnd(-0.9,0.9),wet:0.25}); }
+    const SKn=SW.sky||swSkyState(p.tod);
+    SURF.birdT-=dt; if(SURF.birdT<=0){ SURF.birdT=rnd(1.2,4.5); if(SKn.day>0.45) snd(S.bird,null,null,{vol:rnd(0.25,0.6),pan:rnd(-0.9,0.9),wet:0.25}); }
+    SURF.cricketT-=dt; if(SURF.cricketT<=0){ SURF.cricketT=rnd(0.35,1.4); if(SKn.night>0.5) snd(S.cricket,null,null,{vol:rnd(0.15,0.4)*SKn.night,pan:rnd(-0.9,0.9),wet:0.3}); }
     if(AUD.loops){ const t=actx.currentTime; AUD.loops.roomG.gain.setTargetAtTime(0.015,t,1); AUD.loops.windG.gain.setTargetAtTime(0.16+0.1*Math.sin(Game.time*0.3),t,1.5); }
     for(const msg of Game.messages) msg.t-=dt; Game.messages=Game.messages.filter(m=>m.t>0);
     Game.time+=dt;
   }
-  else if(Game.state==='shop') swKeeperUpdate(dt);
+  else if(Game.state==='shop' || Game.state==='stone') swKeeperUpdate(dt);
+  // slow device? draw the field at a lower resolution, with less grass
+  const nowMs=performance.now(), rdt=SURF.lastMs? (nowMs-SURF.lastMs)/1000 : 0; SURF.lastMs=nowMs;
+  if(rdt>0 && rdt<0.5){ SURF.ft=SURF.ft*0.9+rdt*0.1; SURF.qT+=rdt;
+    if(SURF.qT>1.5){ SURF.qT=0; if(SURF.ft>1/38 && SURF.q>0.5) SURF.q=Math.max(0.5,+(SURF.q-0.1).toFixed(2)); else if(SURF.ft<1/56 && SURF.q<1) SURF.q=Math.min(1,+(SURF.q+0.05).toFixed(2)); } }
+  SW.grassFrac=Math.max(0.35,Math.min(1,SURF.q*1.3-0.3));
   swRender(c.width,c.height);
 }
 
 /* ---------- the trader's cart ---------- */
-function shopStock(){ return [...WEAPONS.filter(w=>w.id!=='wood'), ...SHIELDS]; }
-function shopPrice(it){
-  if(it.kind==='weapon') return Math.round(30+it.atk*15+(it.crit?70:0)+(it.charge?80:0)+(it.glow?it.glow*140:0));
-  return Math.round(25+it.def*24+(it.block||0)*260);
+let SHOP_TAB='buy';
+function shopRestock(){
+  // new wares every visit — finer ones once you've been deeper
+  const p=Game.player, d=Math.max(1,p.deepest||1), t=tierForDepth(d);
+  const take=(arr,n)=>{ const a=[...arr], o=[]; while(a.length && o.length<n) o.push(a.splice(Math.floor(Math.random()*a.length),1)[0]); return o; };
+  const gear=[...take(WEAPONS.filter(x=>x.id!=='wood' && x.tier<=t+1),4), ...take(SHIELDS.filter(x=>x.tier<=t+1),2), ...take(ARMORS.filter(x=>x.tier<=t+1),2)]
+    .map(x=>({it:{...x}, qty:1})).sort((a,b)=>['weapon','shield','armor'].indexOf(a.it.kind)-['weapon','shield','armor'].indexOf(b.it.kind) || shopPrice(a.it)-shopPrice(b.it));
+  const goods=[{it:{kind:'potion_heal'},qty:3},{it:{kind:'potion_unknown'},qty:2},{it:{kind:'torch',name:'Pitch Torch',lit:false,fuel:TORCH_BURN},qty:1}];
+  if(Math.random()<0.6) goods.push({it:{kind:'potion_sleep',sleep:rollSleepPotion(d+2)},qty:1});
+  if(Math.random()<0.5) goods.push({it:{kind:'amethyst'},qty:1});
+  if(Math.random()<0.3) goods.push({it:{kind:'bridge_spell'},qty:1});
+  p.shop={items:[...gear,...goods], visit:((p.shop&&p.shop.visit)||0)+1};
 }
-function openShop(){ swKeeperPlay('talk',true); Game.state='shop'; renderShop(); show('shopScreen'); document.getElementById('surfPrompt').style.display='none'; SFX.uiOpen(); }
-function closeShop(){ hide('shopScreen'); Game.state='surface'; SURF.eWas=true; SFX.uiClose(); }
-function renderShop(){
-  const p=Game.player;
-  document.getElementById('shopGold').textContent='YOUR GOLD: '+p.gold+'   ·   SATCHEL '+p.inventory.length+'/'+p.invCap;
-  const list=document.getElementById('shopList'); list.innerHTML='';
-  for(const it of shopStock()){
-    const price=shopPrice(it);
-    const owned = [p.equipped.weapon,p.equipped.shield,...p.inventory].some(x=>x && x.id===it.id);
-    const row=document.createElement('div'); row.className='inv-item';
-    const name=document.createElement('span'); name.className='inv-name';
-    name.textContent = it.kind==='weapon'
-      ? it.name.toUpperCase()+'  (+'+it.atk+' ATK'+(it.crit?', +'+Math.round(it.crit*100)+'% CRIT':'')+(it.charge?', CHARGED BLAST':'')+(it.glow?', GLOWS':'')+')'
-      : it.name.toUpperCase()+'  (+'+it.def+' DEF, '+Math.round(it.block*100)+'% BLOCK)';
-    if(owned) name.textContent+='  — OWNED';
-    const act=document.createElement('span'); act.className='inv-actions';
-    const b=document.createElement('button'); b.textContent='BUY '+price+'G';
-    const can=p.gold>=price && p.inventory.length<p.invCap;
-    if(!can) b.style.opacity='0.45';
-    b.addEventListener('click',()=>{
-      if(p.gold<price){ log('NOT ENOUGH GOLD'); SFX.bad(); return; }
-      if(p.inventory.length>=p.invCap){ log('YOUR SATCHEL IS FULL'); SFX.bad(); return; }
-      p.gold-=price; p.inventory.push({...it}); swKeeperPlay('nod',true);
-      SFX.gold(); log('BOUGHT '+it.name.toUpperCase()+' — EQUIP IT FROM YOUR BAG');
-      renderShop();
-    });
-    act.appendChild(b); row.appendChild(name); row.appendChild(act); list.appendChild(row);
+function shopPrice(it){
+  switch(it.kind){
+    case 'weapon': return Math.round(30+it.atk*15+(it.crit?70:0)+(it.charge?80:0)+(it.glow?it.glow*140:0));
+    case 'shield': return Math.round(25+it.def*24+(it.block||0)*260);
+    case 'armor': return Math.round(25+it.def*30);
+    case 'potion_heal': return 30;
+    case 'potion_unknown': return 18;
+    case 'potion_sleep': return 20+((it.sleep&&it.sleep.power)||1)*12;
+    case 'torch': return 45;
+    case 'amethyst': return 260;
+    case 'bridge_spell': return 70;
+    case 'extender': return 160;
+    case 'dice': return 240;
+    default: return 20;
   }
 }
+function sellPrice(it){ return Math.max(1,Math.floor(shopPrice(it)*(it.kind==='amethyst'?0.45:0.5))); }
+function shopLabel(it){
+  switch(it.kind){
+    case 'weapon': return it.name.toUpperCase()+'  (+'+it.atk+' ATK'+(it.crit?', +'+Math.round(it.crit*100)+'% CRIT':'')+(it.charge?', CHARGED BLAST':'')+(it.glow?', GLOWS':'')+')';
+    case 'shield': return it.name.toUpperCase()+'  (+'+it.def+' DEF, '+Math.round(it.block*100)+'% BLOCK)';
+    case 'armor': return it.name.toUpperCase()+'  (+'+it.def+' DEF)';
+    case 'potion_heal': return 'HEALING DRAUGHT  (+18 HP)';
+    case 'potion_unknown': return 'UNLABELLED VIAL  (A GAMBLE)';
+    case 'potion_sleep': return (it.sleep? it.sleep.name.toUpperCase() : 'SLEEP POTION')+'  (SLEEP POWER '+((it.sleep&&it.sleep.power)||1)+'/4)';
+    case 'torch': return 'PITCH TORCH  ('+(torchLit(it)? 'BURNING' : 'UNLIT')+')';
+    case 'amethyst': return "AMETHYST  (FOR A JACKAL'S EMPTY EYE)";
+    case 'bridge_spell': return 'BRIDGE SPELL  (CROSSES LAVA)';
+    case 'extender': return 'SWORD EXTENSION  (+REACH)';
+    case 'dice': return 'ENCHANTED DICE';
+    default: return String(it.kind).toUpperCase();
+  }
+}
+const SHOP_QUOTES=['"FINE BLADES AND STOUT SHIELDS FOR THOSE BRAVE ENOUGH TO GO BACK DOWN."',
+  '"I BUY TOO — AT HALF PRICE, MIND. THE CART IS NOT A CHARITY."',
+  '"YOUR GOLD SLEEPS IN MY STRONGBOX. SAFER THERE THAN IN YOUR POCKET, DOWN BELOW."',
+  '"NEW WARES EVERY TIME YOU CLIMB OUT. THE ROAD BRINGS ME ODD THINGS."',
+  '"NEED WORK? I ALWAYS HAVE A JOB FOR SOMEONE WHO GOES DOWN THERE."'];
+
+/* ---------- jobs: one at a time, paid into the strongbox ---------- */
+function jobPlural(name,n){ const u=name.toUpperCase(); if(n<=1) return u; if(u.endsWith('THIEF')) return u.slice(0,-1)+'VES'; if(/[^AEIOU]Y$/.test(u)) return u.slice(0,-1)+'IES'; return u+'S'; }
+function jobOffer(){
+  const p=Game.player, d=Math.max(1,p.deepest||1);
+  let k=pick(['slay','slay','slay','reach','bring']);
+  if(k==='reach' && d>=19) k='slay';
+  if(k==='slay'){
+    const pool=poolForDepth(Math.min(19,d+1)).filter(t=>!['sporecloud','mold'].includes(t.id));
+    const t=pick(pool.length? pool : MONSTER_TYPES.filter(m=>m.id==='millipede'));
+    const n=t.id==='warg'? rndi(1,2) : rndi(3,6);
+    return {kind:'slay', mon:t.id, name:t.name, n, have:0, reward:Math.round(35+n*14+d*7)};
+  }
+  if(k==='reach'){ const target=Math.min(19,d+rndi(1,3)); return {kind:'reach', depth:target, reward:Math.round(50+target*15)}; }
+  const item=Math.random()<0.5? 'amethyst' : 'relic';
+  return {kind:'bring', item, reward: item==='amethyst'? 150+d*5 : 90+d*8};
+}
+function jobText(j){
+  if(!j) return '';
+  if(j.kind==='slay') return 'SLAY '+j.n+' '+jobPlural(j.name,j.n)+' ('+Math.min(j.have,j.n)+'/'+j.n+')';
+  if(j.kind==='reach') return 'REACH FLOOR '+j.depth+' OF THE DEPTHS';
+  return j.item==='amethyst'? 'BRING ME AN AMETHYST' : 'BRING ME AN ANCIENT RELIC';
+}
+function jobDone(j){
+  const p=Game.player; if(!j) return false;
+  if(j.kind==='slay') return j.have>=j.n;
+  if(j.kind==='reach') return (p.deepest||0)>=j.depth;
+  return j.item==='amethyst'? (p.gems||0)>0 : Game.relics>0;
+}
+function jobOnKill(m){
+  const p=Game.player, j=p && p.job;
+  if(!j || j.kind!=='slay' || !m.type || m.type.id!==j.mon || j.have>=j.n) return;
+  j.have++;
+  if(j.have>=j.n){ log('JOB DONE — '+j.n+' '+jobPlural(j.name,j.n)+' SLAIN. THE ARMOURER WILL PAY YOU'); if(SFX.levelup) SFX.levelup(); }
+  else log('JOB: '+j.have+'/'+j.n+' '+jobPlural(j.name,j.n));
+}
+function noteDepth(){
+  const p=Game.player; if(!p) return;
+  if(Game.depth>(p.deepest||0)){ p.deepest=Game.depth; if(p.job && p.job.kind==='reach' && p.deepest>=p.job.depth) log('JOB DONE — FLOOR '+p.job.depth+' REACHED. THE ARMOURER WILL PAY YOU'); }
+}
+
+/* ---------- the meadow's standing stone ---------- */
+function openStone(){ Game.state='stone'; renderStone(); show('stoneScreen'); document.getElementById('surfPrompt').style.display='none'; SFX.uiOpen(); }
+function closeStone(silent){ hide('stoneScreen'); if(Game.state==='stone') Game.state='surface'; SURF.eWas=true; if(!silent) SFX.uiClose(); }
+function renderStone(){
+  const p=Game.player, w=p.waystones||[], list=document.getElementById('stoneList'), sub=document.getElementById('stoneSub');
+  list.innerHTML='';
+  const sleeping=WAYSTONE_FLOORS.filter(d=>!w.includes(d));
+  if(!w.length) sub.innerHTML='ITS RUNES ARE DARK.<br>ITS TWINS SLEEP BELOW, ON FLOORS '+WAYSTONE_FLOORS.join(', ')+'.<br>EACH ONE WAKES WITH A RUNE KEY HIDDEN ON ITS OWN FLOOR.';
+  else sub.innerHTML='RUNES GLOW FOR '+(w.length===1?'ONE OF ITS TWINS':w.length+' OF ITS TWINS')+'. TOUCH ONE TO TRAVEL THERE.'+(sleeping.length? '<br>STILL SLEEPING: FLOOR '+sleeping.join(', ') : '');
+  for(const d of w){ const b=document.createElement('button'); b.className='btn'; b.textContent='FLOOR '+d; b.addEventListener('click',()=>travelByStone(d)); list.appendChild(b); }
+}
+function travelByStone(depth){
+  closeStone(true);
+  Game.state='surface-loading';
+  if(typeof snd==='function') snd((o,t)=>S.teleport(o,t,false),null,null,{vol:1,wet:0.55});
+  const f=document.getElementById('surfFade'); f.style.background='#4a1680'; surfFadeTo(1);
+  setTimeout(()=>{
+    SURF.active=false; SURF.fading=false;
+    document.getElementById('surf').style.display='none'; document.getElementById('surfPrompt').style.display='none';
+    const p=Game.player;
+    Game.depth=depth; if(!loadFloor(depth)) buildFloor(depth);
+    const dun=Game.dungeon, q=dun.waystone;
+    let placed=false;
+    if(q) for(let k=0;k<16 && !placed;k++){ const a=k*Math.PI/8, r=k<8?1.0:1.6, x=q.x+Math.cos(a)*r, y=q.y+Math.sin(a)*r; if(canStand(x,y,0.3,dun)){ p.x=x; p.y=y; placed=true; } }
+    if(!placed) arriveBesideStairs(p,dun,dun.stairsUpRoom);
+    faceOpenSpace(p,dun);
+    p._nearStone=true; p._stoneCd=2.5;
+    Game.state='teleporting'; Game.teleport={dir:'down', t0:Game.time-TP_SWAP, swapped:true};
+    f.style.transition='none'; f.style.opacity='0'; f.style.display='none'; void f.offsetWidth; f.style.transition=''; f.style.background='#000';
+    log('THE WAYSTONE SETS YOU DOWN ON FLOOR '+depth);
+    saveGame('PROGRESS SAVED');
+  },750);
+}
+document.getElementById('btnStoneClose').addEventListener('click',()=>closeStone());
+function openShop(){ const p=Game.player; swKeeperPlay('talk',true); Game.state='shop'; SHOP_TAB=(p.job && jobDone(p.job))? 'job' : 'buy';
+  document.getElementById('shopQuote').textContent=(p.job && jobDone(p.job))? '"YOU DID IT? THEN YOU HAVE EARNED THIS."' : pick(SHOP_QUOTES);
+  renderShop(); show('shopScreen'); document.getElementById('surfPrompt').style.display='none'; SFX.uiOpen(); }
+function closeShop(){ hide('shopScreen'); Game.state='surface'; SURF.eWas=true; SFX.uiClose(); }
+function renderShop(){
+  const p=Game.player; if(!p.shop || !p.shop.items) shopRestock();
+  p.bank=p.bank||0;
+  document.getElementById('shopGold').textContent='STRONGBOX: '+p.bank+' GOLD   ·   SATCHEL '+p.inventory.length+'/'+p.invCap;
+  document.querySelectorAll('#shopTabs .shop-tab').forEach(bt=>{ bt.classList.toggle('on',bt.dataset.tab===SHOP_TAB); if(bt.dataset.tab==='job') bt.textContent='JOBS'+(p.job && jobDone(p.job)? ' !' : ''); });
+  const list=document.getElementById('shopList'); list.innerHTML='';
+  const head=(t)=>{ const d=document.createElement('div'); d.className='shop-head'; d.textContent=t; list.appendChild(d); };
+  const note=(t)=>{ const d=document.createElement('div'); d.className='shop-note'; d.innerHTML=t; list.appendChild(d); };
+  const row=(label,btn,can,on)=>{
+    const r=document.createElement('div'); r.className='inv-item';
+    const n=document.createElement('span'); n.className='inv-name'; n.textContent=label;
+    const act=document.createElement('span'); act.className='inv-actions';
+    if(btn){ const bt=document.createElement('button'); bt.textContent=btn; if(!can) bt.style.opacity='0.45'; bt.addEventListener('click',on); act.appendChild(bt); }
+    r.appendChild(n); r.appendChild(act); list.appendChild(r);
+  };
+  const owns=(it)=>[p.equipped.weapon,p.equipped.shield,p.equipped.armor,...p.inventory].some(x=>x && x.id && x.id===it.id);
+  if(SHOP_TAB==='buy'){
+    head('TODAY\'S WARES');
+    for(const e of p.shop.items){
+      const it=e.it, price=shopPrice(it);
+      let label=shopLabel(it)+(e.qty>1? '  ×'+e.qty : '')+(owns(it)? '  — OWNED' : '');
+      if(e.qty<=0){ row(label,'SOLD',false,()=>{}); continue; }
+      const goesInBag=it.kind!=='amethyst';
+      const can=p.bank>=price && (!goesInBag || p.inventory.length<p.invCap) && !(it.kind==='torch' && ownsTorch(p));
+      row(label,'BUY '+price+'G',can,()=>{
+        if(p.bank<price){ log('NOT ENOUGH GOLD IN THE STRONGBOX'); SFX.bad(); return; }
+        if(it.kind==='torch' && ownsTorch(p)){ log('YOU ALREADY CARRY A PITCH TORCH'); SFX.bad(); return; }
+        if(goesInBag && p.inventory.length>=p.invCap){ log('YOUR SATCHEL IS FULL — SELL SOMETHING FIRST'); SFX.bad(); return; }
+        p.bank-=price; e.qty--;
+        if(it.kind==='amethyst') p.gems=(p.gems||0)+1;
+        else p.inventory.push(JSON.parse(JSON.stringify(it)));
+        SFX.gold(); swKeeperPlay('nod',true);
+        log('BOUGHT '+shopLabel(it).split('  ')[0]+(['weapon','shield','armor','torch'].includes(it.kind)? ' — EQUIP IT FROM YOUR BAG' : ''));
+        renderShop();
+      });
+    }
+    note('NEW WARES ARRIVE EACH TIME YOU CLIMB BACK OUT. FINER STEEL COMES WHEN YOU HAVE BEEN DEEPER.');
+  } else if(SHOP_TAB==='sell'){
+    head('HE PAYS HALF WHAT HE ASKS');
+    let any=false;
+    p.inventory.forEach((it,idx)=>{
+      any=true; const price=sellPrice(it);
+      row(shopLabel(it),'SELL '+price+'G',true,()=>{
+        const i=p.inventory.indexOf(it); if(i<0) return;
+        p.inventory.splice(i,1); p.bank+=price; SFX.gold(); swKeeperPlay('nod',true);
+        log('SOLD '+shopLabel(it).split('  ')[0]+' FOR '+price+' GOLD'); renderShop();
+      });
+    });
+    if((p.gems||0)>0){ any=true; const price=sellPrice({kind:'amethyst'});
+      row('AMETHYST  ('+p.gems+' CARRIED)','SELL '+price+'G',true,()=>{ if(!(p.gems>0)) return; p.gems--; p.bank+=price; SFX.gold(); swKeeperPlay('nod',true); log('SOLD AN AMETHYST FOR '+price+' GOLD'); renderShop(); }); }
+    if(!any) note('NOTHING IN YOUR SATCHEL TO SELL.');
+    note('HE ONLY BUYS WHAT IS IN YOUR SATCHEL, NOT WHAT YOU ARE HOLDING OR WEARING.');
+  } else {
+    head('A JOB FROM THE ARMOURER');
+    if(p.job){
+      const done=jobDone(p.job);
+      row(jobText(p.job)+(done? '  — DONE!' : ''), done? 'CLAIM '+p.job.reward+'G' : 'GIVE UP', true, ()=>{
+        if(done){
+          const j=p.job;
+          if(j.kind==='bring'){ if(j.item==='amethyst') p.gems--; else Game.relics--; }
+          p.bank+=j.reward; p.jobsDone=(p.jobsDone||0)+1; p.job=null; p.jobOffer=null;
+          SFX.gold(); if(SFX.levelup) SFX.levelup(); swKeeperPlay('nod',true);
+          log('THE ARMOURER PAYS YOU '+j.reward+' GOLD — INTO THE STRONGBOX IT GOES');
+        } else { log('YOU GIVE UP THE JOB'); p.job=null; p.jobOffer=null; SFX.uiClose(); }
+        renderShop();
+      });
+      note(done? 'COLLECT YOUR PAY, THEN TAKE ANOTHER JOB.' : 'COME BACK WHEN IT IS DONE. HE PAYS INTO YOUR STRONGBOX.');
+    } else {
+      if(!p.jobOffer) p.jobOffer=jobOffer();
+      row(jobText(p.jobOffer)+'  — PAYS '+p.jobOffer.reward+'G','ACCEPT',true,()=>{
+        p.job=p.jobOffer; p.jobOffer=null; if(p.job.kind==='slay') p.job.have=0;
+        log('JOB TAKEN: '+jobText(p.job)); SFX.item(); swKeeperPlay('talk',true); renderShop();
+      });
+      note('ONE JOB AT A TIME.'+((p.jobsDone||0)>0? ' JOBS DONE SO FAR: '+p.jobsDone+'.' : ''));
+    }
+  }
+}
+document.querySelectorAll('#shopTabs .shop-tab').forEach(bt=>bt.addEventListener('click',()=>{ SHOP_TAB=bt.dataset.tab; SFX.item(); renderShop(); }));
 document.getElementById('btnShopClose').addEventListener('click', closeShop);
-window.addEventListener('keydown', e=>{ if(Game.state==='shop' && (e.code==='Escape'||e.code==='KeyE'&&!e.repeat)){ closeShop(); } });
+window.addEventListener('keydown', e=>{ if(Game.state==='shop' && (e.code==='Escape'||e.code==='KeyE'&&!e.repeat)){ closeShop(); } else if(Game.state==='stone' && (e.code==='Escape'||e.code==='KeyE'&&!e.repeat)){ closeStone(); } });
 
 
 /* ================= FLOW ================= */
@@ -3099,6 +3430,7 @@ document.getElementById('btnStart').addEventListener('click', (ev)=>{
   ensureAudio(); hide('titleScreen'); show('loadScreen'); Game.state='loading'; runLoadSequence();
 });
 document.getElementById('btnRestart1').addEventListener('click', restartGame);
+document.getElementById('btnWake').addEventListener('click', wakeInMeadow);
 document.getElementById('btnRestart2').addEventListener('click', restartGame);
 
 function runLoadSequence(){
@@ -3201,6 +3533,7 @@ function nextFloor(){
   saveCurrentFloor();
   Game.depth++; const p=Game.player; p.torch=clamp(p.torch+22,0,p.maxtorch); if(!Game.teleport) SFX.stairs();
   if(Game.depth>20) Game.depth=20;
+  noteDepth();
   if(!loadFloor(Game.depth)) buildFloor(Game.depth);
   // descending: arrive beside this floor's stairs back up
   arriveBesideStairs(p, Game.dungeon, Game.dungeon.stairsUpRoom);
@@ -3231,7 +3564,8 @@ function renderInventory(){
     'ARMOUR: '+(p.equipped.armor? p.equipped.armor.name+' (+'+p.equipped.armor.def+' DEF)':'NONE')+'<br>'+
     'LEFT HAND: '+(p.equipped.shield? p.equipped.shield.name+' (+'+p.equipped.shield.def+' DEF, '+Math.round(p.equipped.shield.block*100)+'% BLOCK)' : p.equipped.torch? (torchLit(p.equipped.torch)? 'PITCH TORCH — BURNING, '+fmtTime(torchFuel(p.equipped.torch))+' LEFT' : 'PITCH TORCH — UNLIT') : 'EMPTY')+'<br>'+
     'BLADE: '+(p.equipped.extender? 'SWORD EXTENSION (+REACH'+(p.equipped.weapon?'':' — NEEDS A SWORD')+')' : 'NONE')+'<br>'+
-    'KEYS: '+p.keys+' &nbsp; RELICS: '+Game.relics+((p.gems||0)>0? ' &nbsp; AMETHYSTS: '+p.gems : '');
+    'KEYS: '+p.keys+' &nbsp; RELICS: '+Game.relics+((p.gems||0)>0? ' &nbsp; AMETHYSTS: '+p.gems : '')+((p.runeKeys||0)>0? ' &nbsp; RUNE KEYS: '+p.runeKeys : '')+
+    ((p.waystones||[]).length? '<br>WAYSTONES AWAKE: FLOOR '+p.waystones.join(', ') : '')+(p.job? '<br>JOB: '+jobText(p.job)+(jobDone(p.job)?' — DONE!':'') : '');
   const list=document.getElementById('invList');
   list.innerHTML='';
   if(p.inventory.length===0){
@@ -3369,7 +3703,8 @@ function updateTeleport(){
   const tp=Game.teleport, t=Game.time-tp.t0;
   if(!tp.swapped && t>=TP_SWAP){
     tp.swapped=true;
-    if(tp.dir==='up') prevFloor(); else nextFloor();
+    if(tp.target==='surface'){ saveCurrentFloor(); Game.depth=SURFACE_DEPTH; enterSurface('waystone'); }
+    else if(tp.dir==='up') prevFloor(); else nextFloor();
     if(Game.state!=='teleporting'){ Game.teleport=null; return; } // the dice threw you all the way up to the surface
     if(Game.state==='victory-pending' || Game.state==='victory'){ Game.teleport=null; return; } // the dice threw you all the way out
     Game.state='teleporting';
@@ -3574,6 +3909,7 @@ function fireEnergyBlast(){
   SFX.blast(); Game.shake=Math.max(Game.shake,1.5+2*f);
 }
 function killMonster(m){
+  jobOnKill(m);
   spawnCorpse(m);
   const idx=Game.monsters.indexOf(m);
   if(idx>=0) Game.monsters.splice(idx,1);
@@ -3621,10 +3957,22 @@ function playerDie(){
   const p=Game.player;
   const cause=Game.lastDamageSource || 'the dark itself';
   document.getElementById('goCause').textContent='SLAIN BY '+cause.toUpperCase();
+  const lost=p.gold||0;
   document.getElementById('goStats').innerHTML =
-    (Game.depth>=1? 'DEPTH REACHED: FLOOR '+Game.depth : 'CLIMBED '+(1-Game.depth)+' FLOORS ABOVE THE START')+
-    '<br>LEVEL: '+p.level+'<br>GOLD: '+p.gold+'<br>RELICS: '+Game.relics;
+    'YOU FELL ON FLOOR '+Game.depth+'<br>'+
+    (lost? '<span style="color:var(--c-bloodBright)">THE '+lost+' GOLD YOU CARRIED IS LOST</span>' : 'YOUR PURSE WAS EMPTY')+
+    '<br>YOUR GEAR'+((p.bank||0)>0? ' AND THE '+p.bank+' GOLD IN THE STRONGBOX ARE SAFE' : ' IS SAFE')+
+    '<br>LEVEL: '+p.level;
   refreshSaveUI(); show('gameOverScreen'); stopMusic();
+}
+function wakeInMeadow(){
+  hide('gameOverScreen');
+  const p=Game.player;
+  if(Game.dungeon && Game.depth>SURFACE_DEPTH) saveCurrentFloor();
+  p.gold=0; p.hp=p.maxhp; p.poisonT=0; p.poisonDmg=0; p.slowT=0; p.mudT=0; p.atkMalus=0; p.sporeCloud=null; p.invuln=2; p.hitFlash=0;
+  p.tod=((p.tod??9)+7)%24;   // you lie a long while in the grass
+  Game.depth=SURFACE_DEPTH; Game.teleport=null;
+  startMusic(); ensureLoop(); enterSurface('wake');
 }
 function spawnParticles(x,y,color,n){
   for(let i=0;i<n;i++) Game.particles.push({x,y,vx:rnd(-2,2),vy:rnd(-2,2),life:rnd(0.25,0.5),color});
@@ -3645,6 +3993,7 @@ function canStand(x,y,r,dun){
 }
 
 function update(dt){
+  if(Game.player) Game.player.tod=((Game.player.tod??9)+dt/40)%24;
   Game.time+=dt;
   if(Game.teleport) updateTeleport();
   if(Game.state!=='playing') return;
@@ -3776,6 +4125,7 @@ function update(dt){
   // door opening sound — plays once on the transition onto a door tile, not every frame while standing on it
   updateDoors(dt);
   updateTomb(dt);
+  updateWaystone(dt);
   p._lastTile=pti;
   if(dun.traps.has(pti)){
     const tr=dun.traps.get(pti);
@@ -4014,6 +4364,7 @@ function collectItem(it){
   const p=Game.player;
   if(it.kind==='gold'){ p.gold+=it.amt; SFX.gold(); spawnParticles(it.x,it.y,PAL.gold,5); log('+'+it.amt+' GOLD'); }
   else if(it.kind==='key'){ p.keys+=1; SFX.item(); log('FOUND A RUSTY KEY'); }
+  else if(it.kind==='runekey'){ p.runeKeys=(p.runeKeys||0)+1; if(typeof snd==='function') snd(S.gemSet,null,null,{vol:0.7}); spawnParticles(it.x,it.y,'#b860ff',10); log('FOUND A RUNE KEY — IT WILL WAKE A SLEEPING WAYSTONE'); }
   else if(it.kind==='amethyst'){ p.gems=(p.gems||0)+1; if(typeof snd==='function') snd(S.gemSet,null,null,{vol:0.6}); log('FOUND AN AMETHYST — DEEP VIOLET, CUT LIKE AN EYE ('+p.gems+' CARRIED)'); }
   else if(it.kind==='scroll'){ for(let i=0;i<Game.dungeon.seen.length;i++) Game.dungeon.seen[i]=1; SFX.item(); log('MAP SCROLL: FLOOR REVEALED'); }
   else if(it.kind==='relic'){ Game.relics++; SFX.levelup(); log('ANCIENT RELIC RECOVERED!'); }
@@ -4533,6 +4884,7 @@ function renderTopDown(){
 function itemColor(kind){
   switch(kind){
     case 'amethyst': return '#b860ff';
+    case 'runekey': return '#c89aff';
     case 'handtorch': return PAL.torch;
     case 'gold': return PAL.gold;
     case 'potion_heal': return PAL.bloodBright;
@@ -4862,7 +5214,7 @@ function updateInfoPanels(){
   const p=Game.player;
   hpFill.style.width=(100*clamp(p.hp/p.maxhp,0,1))+'%';
   torchFill.style.width=(100*clamp(p.torch/p.maxtorch,0,1))+'%';
-  statsLeft.textContent='GOLD:'+p.gold+' LV:'+p.level+' KEY:'+p.keys;
+  statsLeft.textContent=(SURF.active? 'BANKED:'+(p.bank||0) : 'GOLD:'+p.gold)+' LV:'+p.level+' KEY:'+p.keys;
   statsFloor.textContent = SURF.active? 'SURFACE' : Game.depth>=1 ? ('FL'+String(Game.depth).padStart(2,'0')) : ('ASC'+(1-Game.depth));
   const poisonEl=document.getElementById('poisonStatus');
   if(p.poisonT>0){ poisonEl.classList.add('active'); poisonEl.textContent='☠ POISONED '+Math.ceil(p.poisonT)+'s — DRINK A POTION (H)'; }
@@ -5786,6 +6138,31 @@ function drawScarab(P,a,f){
 }
 
 /* ---------------- build everything ---------------- */
+function drawWaystone(P,a,f){
+  const cx=20, top=6, bot=80, R=['#1c1c24','#34343f','#50505e','#72727f','#9696a4'];
+  for(let y=top;y<=bot;y++){
+    const k=(y-top)/(bot-top);
+    const hw=Math.round(6+k*6-(y<top+6? (top+6-y)*0.85 : 0));
+    for(let x=-hw;x<=hw;x++){
+      const t=(x+hw)/(2*hw);
+      let ci = t<0.16?1 : t<0.46?3 : t<0.82?2 : 1;
+      if(((x*7+y*13)%11+11)%11===0) ci=Math.max(0,ci-1);
+      if(((x*5+y*3)%17+17)%17===0) ci=Math.min(4,ci+1);
+      P.p(cx+x,y,R[ci]);
+    }
+  }
+  // moss creeping up the foot
+  for(let i=0;i<26;i++){ const x=cx-11+((i*7)%23), y=bot-((i*5)%7); P.p(x,y,i%3?'#2f4a22':'#40602a'); }
+  // runes cut down the face; awake, they burn violet
+  const runes=[[0,0,0,1,0,2,1,1],[-1,0,1,0,0,1,0,2],[0,0,-1,1,1,1,0,2],[-1,0,-1,1,-1,2,0,1,1,2],[0,0,1,1,0,2,-1,1]];
+  const awake=a==='awake', col=awake? (f? '#e8c8ff':'#b860ff') : R[0];
+  runes.forEach((rr,i)=>{ const ry=16+i*9; for(let j=0;j<rr.length;j+=2){ const x=cx+rr[j], y=ry+rr[j+1]*2; if(awake){ P.g(x,y,col); P.g(x,y+1,col); P.g(x+1,y,'#8a40d0'); P.g(x+1,y+1,'#8a40d0'); } else { P.p(x,y,col); P.p(x,y+1,col); } } });
+  if(awake) for(let y=top+10;y<bot-8;y+=3){ const k=(y-top)/(bot-top), hw=Math.round(6+k*6); P.g(cx-hw,y,f?'#6a30a8':'#5a2890'); P.g(cx+hw,y+1,f?'#6a30a8':'#5a2890'); }
+  // the keyhole
+  P.rect(cx-1,63,3,3,'#07070b'); P.p(cx,66,'#07070b'); P.p(cx,67,'#07070b');
+  if(awake){ P.g(cx,64,'#ffe38a'); P.g(cx-2,62,'#b860ff'); P.g(cx+2,62,'#b860ff'); }
+  for(let i=0;i<9;i++){ const x=cx-12+i*3, y=bot+1+(i%2); P.p(x,y,R[2]); P.p(x+1,y,R[1]); }
+}
 function buildCreatureSprites(){
   makeSprite('skeleton',{w:48,h:48,ppu:52,ax:24,ay:46,draw:drawSkeleton});
   makeSprite('mummy',{w:48,h:48,ppu:52,ax:24,ay:46,draw:drawMummy});
@@ -5798,6 +6175,7 @@ function buildCreatureSprites(){
   makeSprite('mold',{w:48,h:48,ppu:56,ax:24,ay:46,draw:drawMold});
   makeSprite('mudthrower',{w:48,h:48,ppu:52,ax:24,ay:46,draw:drawMudThrower});
   makeSprite('jackal',{w:64,h:80,ppu:80,ax:32,ay:79,outline:'#000000',counts:{e0:1,e1:1,e2:1},draw:drawJackal});
+  makeSprite('waystone',{w:40,h:84,ppu:84,ax:20,ay:82,outline:'#000000',counts:{sleep:1,awake:2},draw:drawWaystone});
   makeSprite('sarc',{w:44,h:72,ppu:74,ax:16,ay:70,counts:{closed:1,opening:3,full:1,empty:1},draw:drawSarc});
   makeSprite('scarab',{w:9,h:6,ppu:62,ax:4,ay:5,counts:{walk:2},draw:drawScarab});
   makeSprite('mudball',{w:12,h:12,ppu:40,ax:6,ay:6,counts:{walk:2},draw:drawMudBallSprite});
@@ -6328,8 +6706,9 @@ function render(){
     S(q.x,q.y,(pr)=>{
       let Sp, fr;
       if(q.type==='jackal'){ Sp=SPR.jackal; fr=Sp.frames['e'+Math.min(2,q.eyes)][0]; }
+      else if(q.type==='waystone'){ Sp=SPR.waystone; fr=(p.waystones||[]).includes(q.depth)? Sp.frames.awake[Math.floor(T*3)&1] : Sp.frames.sleep[0]; }
       else { Sp=SPR.sarc; fr = q.open<=0? Sp.frames.closed[0] : q.open<1? Sp.frames.opening[Math.min(2,Math.floor(q.open*3))] : (q.taken? Sp.frames.empty[0] : Sp.frames.full[0]); }
-      drawCreature(pr,Sp,fr,{light:shadeFor(q.x,q.y,pr.tY), glow:1, shadow:0.35, shadowW:q.type==='jackal'?0.42:0.2});
+      drawCreature(pr,Sp,fr,{light:shadeFor(q.x,q.y,pr.tY), glow:1, shadow:0.35, shadowW:q.type==='jackal'?0.42:q.type==='waystone'?0.3:0.2});
     });
   }
   if(dun.scarabs) for(const sc2 of dun.scarabs){
@@ -6583,6 +6962,11 @@ function drawItemIcon(c,it){
     c.fillStyle='#4a1a7a'; c.fillRect(5,8,6,5); c.fillRect(6,13,4,1);
     c.fillStyle='#9040e0'; c.fillRect(5,7,6,3); c.fillStyle='#b860ff'; c.fillRect(6,6,4,2);
     c.fillStyle=`rgba(240,210,255,${sp})`; c.fillRect(7,6,1,1); c.fillRect(6,9,1,1);
+  } else if(k==='runekey'){
+    const g=0.25+0.2*Math.sin(Game.time*4);
+    c.fillStyle=`rgba(184,96,255,${g})`; c.fillRect(1,6,14,10);
+    c.fillStyle='#d8c8ff'; c.fillRect(2,8,5,5); c.fillRect(7,10,7,2); c.fillRect(10,12,1,2); c.fillRect(13,12,1,3);
+    c.fillStyle='#000'; c.fillRect(3,9,3,3); c.fillStyle='#b860ff'; c.fillRect(4,10,1,1);
   } else if(k==='handtorch'){
     c.fillStyle='#5a3a1a'; c.fillRect(7,7,2,9); c.fillStyle='#2a1a0c'; c.fillRect(6,4,4,4); c.fillStyle='#3a2a1a'; c.fillRect(6,4,4,1);
     if(it.lit){ const f=0.7+0.3*Math.sin(Game.time*12); c.fillStyle=`rgba(217,138,61,${f})`; c.fillRect(5,0,6,5); c.fillStyle=`rgba(255,220,140,${f})`; c.fillRect(7,1,2,3); }
