@@ -3427,7 +3427,7 @@ function vgUpdate(dt){
   const P=SW.player, p=Game.player, V=vgState(), day=SW.sky? SW.sky.day : 1;
   const inV=vgInValley(P.x,P.z), nearV=P.z<-20;
   // the first look over the crest
-  if(!V.seen && P.z<CORR.crestZ+1){ V.seen=true; log('BELOW YOU, IN THE HIDDEN VALLEY... YOUR VILLAGE. IT IS BURNING.'); log('AN OLD MAN WAITS BY A HUT ON THE CREST.'); }
+  if(!V.seen && P.z<CORR.crestZ+1){ V.seen=true; log('BELOW YOU, IN THE HIDDEN VALLEY... YOUR VILLAGE. IT IS BURNING.'); log('TROLLS — HUGE, IRON-SKINNED — STALK BETWEEN THE HOUSES WITH THEIR CLUBS.'); log('AN OLD MAN WAITS BY A HUT ON THE CREST.'); }
   // houses: fires burn on (only while you're near — the valley holds its breath when you're away), ruins smoke
   VG.houses.forEach((h,i)=>{ const s=V.houses[i];
     if(s.st==='fire' && nearV){ s.fireT+=dt; s.burn=Math.min(1,s.burn+dt/260);
@@ -3487,7 +3487,8 @@ function vgUpdate(dt){
   // the elder
   const E=VG.elder, de=Math.hypot(P.x-E.x,P.z-E.z); E.t+=dt;
   if(de<9){ const want=Math.atan2(P.x-E.x,P.z-E.z); let dh=((want-E.h+Math.PI*3)%(Math.PI*2))-Math.PI; E.h+=dh*Math.min(1,dt*2.5); }
-  if(de<6 && !E.greeted){ E.greeted=true; log("THE ELDER: 'YOU... THE RANGER'S CHILD, HOME AT LAST. THE TROLLS HAVE COME, AND OUR VILLAGE BURNS.'"); log("THE ELDER: 'I HAVE THE OLD SPELLS — QUENCH AND REBUILD. THEY ARE NOT CHEAP.'"); }
+  if(de<6 && !E.greeted){ E.greeted=true; log("THE ELDER: 'YOU... THE RANGER'S CHILD, HOME AT LAST. THE TROLLS HAVE COME, AND OUR VILLAGE BURNS.'"); log("THE ELDER: 'I HAVE THE OLD SPELLS — QUENCH AND REBUILD. THEY ARE NOT CHEAP.'");
+    if(!Game.player.sunder) log("THE ELDER: 'BUT NO BLADE WILL CUT A TROLL. ONLY THE RUNE OF SUNDER, IN THE CHARNEL KING'S CROWN AT THE VERY BOTTOM OF THE DEPTHS.'"); }
   if(de>14) E.greeted=false;
   if(nearV){ const ec=(de<5)? null : 'Idle_FoldArms_Loop'; if(ec!==E.clip){ E.R.fade(0.4); E.clip=ec; }
     if(ec && E.B){ vgPlay(E.R,E.B,ec,E.t); E.R.skin(dt); } else E.R.pose(vgGait('talk',0,E.t),dt); }
@@ -3570,7 +3571,7 @@ const UAL_CLIPS={"vill":{"bones":["Pelvis","Spine_01","Spine_02","Spine_03","Cla
    The ogre: "Ogre" by demagdev on Sketchfab (CC BY 4.0).                                          */
 const TROLL_SKINS=[['#5d7a35','GREEN'],['#76786f','GREY'],['#9b8156','TAN'],['#6b7763','GREENISH-GREY']];
 const TROLL_HP=220, TROLL_SCALE=2.15;
-const TROLL_LURK=[[160,36],[183,37],[202,36],[145,37]];
+const TROLL_START=[[35,12],[150,13],[215,12],[295,13]];
 const OGRE_NAMES={ball:'mixamorig:LeftToeBase_018', foot:'mixamorig:LeftFoot_017', handL:'mixamorig:LeftHand_010', handR:'mixamorig:RightHand_014', upL:'mixamorig:LeftArm_08', upR:'mixamorig:RightArm_012'};
 const VILL_NAMES={ball:'Ball_L', foot:'Foot_L', handL:'Hand_L', handR:'Hand_R', upL:'Upperarm_L', upR:'Upperarm_R'};
 
@@ -3675,8 +3676,8 @@ async function vgTrollsInit(){
     const R=await vgRig(OGRE_ASSET,{names:Object.assign({thighL:'mixamorig:LeftUpLeg_015',thighR:'mixamorig:RightUpLeg_020',calfL:'mixamorig:LeftLeg_016',calfR:'mixamorig:RightLeg_021',sp1:'mixamorig:Spine_01',sp2:'mixamorig:Spine1_02',head:'mixamorig:Head_05',foreL:'mixamorig:LeftForeArm_09',foreR:'mixamorig:RightForeArm_013'},OGRE_NAMES),
       recolor:(k,c,v)=>{ if(k===1||k===2){ const m=Math.pow((c[v*3]||0.3)/0.3,0.6)*(k===2?0.72:1); for(let a=0;a<3;a++) c[v*3+a]=col[a]*m*(k===2?(a===1?1.05:0.95):1); } }});
     const B=vgClipSet(R,UAL_CLIPS.ogre), BW=vgOgreWalkSet(R);
-    const [th,r]=TROLL_LURK[i], a=th*Math.PI/180, x=VC[0]+Math.sin(a)*r, z=VC[1]+Math.cos(a)*r;
-    VG.trolls.push({R,B,BW,i,x,z,h:Math.atan2(VC[0]-x,VC[1]-z),st:'lurk',t:Math.random()*3,clip:'Zombie_Idle_Loop',ct:Math.random()*2,hp:TROLL_HP,tgt:null,think:0,flash:0,hit:false,atk:null,stepAcc:0,roarCd:4+i*3,lastClang:0});
+    const [th,r]=TROLL_START[i], a=th*Math.PI/180, x=VC[0]+Math.sin(a)*r, z=VC[1]+Math.cos(a)*r;
+    VG.trolls.push({R,B,BW,i,x,z,h:Math.atan2(VC[0]-x,VC[1]-z),st:'hunt',smashCd:8+i*9,t:Math.random()*3,clip:'Zombie_Idle_Loop',ct:Math.random()*2,hp:TROLL_HP,tgt:null,think:0,flash:0,hit:false,atk:null,stepAcc:0,roarCd:4+i*3,lastClang:0});
   }
   VG.trollHand=VG.trolls[0].R.by[OGRE_NAMES.handR];
 }
@@ -3686,7 +3687,8 @@ function vgTrollUpdate(dt){
   if(!VG.trolls) return;
   const P=SW.player, p=Game.player, V=vgTrollState(), inV=vgInValley(P.x,P.z), nearV=P.z<-20;
   // the siege begins when you come down into the valley carrying Sunder
-  if(!V.siege && !V.won && p.sunder && inV){ V.siege=true; Game.shake=8; log('THE GROUND SHAKES. HORNS ON THE RIDGE — THE TROLLS ARE COMING DOWN!'); log('PROTECT THE VILLAGERS. THE CHAPEL WILL SHELTER THEM.'); snd(S.rumble,null,null,{vol:1.3,wet:0.6}); snd(S.dragonGrunt,null,null,{vol:1,wet:0.7}); VG.trolls.forEach(T=>{ T.st='hunt'; }); }
+  if(!V.siege && !V.won && p.sunder && inV){ V.siege=true; Game.shake=8; log('THE TROLLS SMELL THE RUNE OF SUNDER ON YOU, AND ROAR. ONE SMASHES IN THE CHAPEL DOORS!'); log('THE VILLAGERS SCATTER — PROTECT THEM, AND GET THEM BACK TO THE CHAPEL!');
+    VG.people.forEach((v,i)=>{ if(V.vil[i].dead) return; v.inside=false; v.cowerAt=null; v.x=VG.chapel.door[0]+(Math.random()-0.5)*2; v.z=VG.chapel.door[1]+(Math.random()-0.5)*2; const a=Math.random()*Math.PI*2, r=6+Math.random()*12; v.tx=VC[0]+Math.sin(a)*r; v.tz=VC[1]+Math.cos(a)*r; v.scatter=3.5+Math.random()*2; v.st='scatter'; }); snd(S.rumble,null,null,{vol:1.3,wet:0.6}); snd(S.dragonGrunt,null,null,{vol:1,wet:0.7}); VG.trolls.forEach(T=>{ T.st='hunt'; }); }
   VG.trolls.forEach((T,k)=>{
     const s=V.trolls[k];
     if(s.hp<=0 && T.st!=='dead'){ T.st='dead'; vgTrollSet(T,'Hit_Knockback',0.15); T.hp=0; }
@@ -3694,14 +3696,8 @@ function vgTrollUpdate(dt){
     let spd=0;
     if(T.st==='frozen'){ /* held still for a test */ }
     else if(T.st==='dead'){ /* lie where it fell */ }
-    else if(T.st==='lurk' || !V.siege){
-      // pacing the far rim, glaring down at the village
-      if(T.t<=0){ T.t=4+Math.random()*5; T.pace=!T.pace; }
-      const [th,r]=TROLL_LURK[k]; const a=(th+(T.pace?6:-6))*Math.PI/180, tx=VC[0]+Math.sin(a)*r, tz=VC[1]+Math.cos(a)*r;
-      const dx=tx-T.x, dz=tz-T.z, d=Math.hypot(dx,dz);
-      if(d>0.6){ spd=0.9; T.h+=((((Math.atan2(dx,dz)-T.h)+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*2); T.x+=Math.sin(T.h)*spd*dt; T.z+=Math.cos(T.h)*spd*dt; vgTrollSet(T,'Walk'); }
-      else { T.h+=((((Math.atan2(VC[0]-T.x,VC[1]-T.z)-T.h)+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*1.5); vgTrollSet(T,'Zombie_Idle_Loop'); }
-    } else if(T.atk){
+    else if(!nearV){ vgTrollSet(T,'Zombie_Idle_Loop'); }
+else if(T.atk){
       // swinging the club
       const A=T.atk; A.t+=dt;
       if(!A.done && A.t>=A.impact){ A.done=true; vgTrollImpact(T,A); }
@@ -3709,7 +3705,17 @@ function vgTrollUpdate(dt){
     } else {
       T.cool=Math.max(0,(T.cool||0)-dt);
       // choose a target: you, if close; else a villager caught in the open; else a house to smash
-      if(T.think<=0){ T.think=0.8;
+      T.smashCd=(T.smashCd||0)-dt;
+      if(T.think<=0 && !V.siege){ T.think=0.7;
+        // the raid: smash and burn, and crush anyone foolish enough to come close
+        const dp=Math.hypot(P.x-T.x,P.z-T.z), chasing=T.tgt&&T.tgt.kind==='hero';
+        if(inV && p.hp>0 && (dp<9 || (chasing && dp<16))){ if(!chasing && dp<9 && T.roarCd<=0){ T.roarCd=5; snd(S.growl,T.x,T.z,{vol:1}); } T.tgt={kind:'hero'}; }
+        else if(chasing) T.tgt=null;
+        if(!T.tgt || T.tgt.kind==='pt'){
+          if(T.smashCd<=0){ const cand=VG.houses.map((h,i)=>i).filter(i=>V.houses[i].st==='ok'||V.houses[i].st==='scorched'); if(cand.length){ T.tgt={kind:'house',i:pick(cand)}; } else T.smashCd=20; }
+          if(!T.tgt){ const a=Math.random()*Math.PI*2, r=4+Math.random()*16; T.tgt={kind:'pt',x:VC[0]+Math.sin(a)*r,z:VC[1]+Math.cos(a)*r}; } }
+      }
+      if(T.think<=0 && V.siege){ T.think=0.8;
         const dp=Math.hypot(P.x-T.x,P.z-T.z);
         let tgt=null;
         if(inV && dp<15 && p.hp>0) tgt={kind:'hero'};
@@ -3717,13 +3723,14 @@ function vgTrollUpdate(dt){
           if(!tgt){ let hb=1e9; VG.houses.forEach((h,i)=>{ const st=V.houses[i].st; if(st!=='ok' && st!=='scorched') return; const d=Math.hypot(h.door[0]-T.x,h.door[1]-T.z)+k*3; if(d<hb){ hb=d; tgt={kind:'house',i}; } }); } }
         T.tgt=tgt; }
       let tx=T.x, tz=T.z, reach=2.4;
-      if(T.tgt){ if(T.tgt.kind==='hero'){ tx=P.x; tz=P.z; reach=2.6; } else if(T.tgt.kind==='vil'){ const v=VG.people[T.tgt.i]; tx=v.x; tz=v.z; reach=2.2; } else { const h=VG.houses[T.tgt.i]; tx=h.door[0]; tz=h.door[1]; reach=1.4; } }
+      if(T.tgt && T.tgt.kind==='pt'){ tx=T.tgt.x; tz=T.tgt.z; reach=1.0; if(Math.hypot(tx-T.x,tz-T.z)<=reach){ T.tgt=null; T.think=2+Math.random()*3; } }
+      if(T.tgt && T.tgt.kind!=='pt'){ if(T.tgt.kind==='hero'){ tx=P.x; tz=P.z; reach=2.6; } else if(T.tgt.kind==='vil'){ const v=VG.people[T.tgt.i]; tx=v.x; tz=v.z; reach=2.2; } else { const h=VG.houses[T.tgt.i]; tx=h.door[0]; tz=h.door[1]; reach=1.4; } }
       const dx=tx-T.x, dz=tz-T.z, d=Math.hypot(dx,dz), want=Math.atan2(dx,dz);
       T.h+=((((want-T.h)+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*3);
-      if(d>reach){ spd=T.tgt&&T.tgt.kind==='hero'? 2.3 : 1.7; let nx=T.x+Math.sin(T.h)*spd*dt, nz=T.z+Math.cos(T.h)*spd*dt;
+      if(d>reach){ spd=T.tgt&&T.tgt.kind==='hero'? (V.siege?2.3:2.1) : (V.siege?1.7:1.3); let nx=T.x+Math.sin(T.h)*spd*dt, nz=T.z+Math.cos(T.h)*spd*dt;
         if(Math.hypot(nx-VC[0],nz-VC[1])<VR-1.5 || Math.hypot(nx-VC[0],nz-VC[1])<Math.hypot(T.x-VC[0],T.z-VC[1])){ [nx,nz]=vgPushOut(nx,nz,0.9); T.x=nx; T.z=nz; }
         vgTrollSet(T,'Walk'); }
-      else if(T.cool<=0 && T.tgt){ const heavy=Math.random()<0.6 || T.tgt.kind!=='hero'; const clip=heavy?'OverhandThrow':'Melee_Hook';
+      else if(T.cool<=0 && T.tgt && T.tgt.kind!=='pt'){ const heavy=Math.random()<0.6 || T.tgt.kind!=='hero'; const clip=heavy?'OverhandThrow':'Melee_Hook';
         T.atk={clip, t:0, dur:vgClipDur(T.B,clip), impact:heavy?0.82:0.3, done:false, tgt:T.tgt, heavy}; vgTrollSet(T,clip,0.15);
         if(T.roarCd<=0){ T.roarCd=6+Math.random()*6; snd(Math.random()<0.5?S.growl:S.dragonGrunt,T.x,T.z,{vol:1}); } }
       else vgTrollSet(T,'Zombie_Idle_Loop');
@@ -3755,13 +3762,13 @@ function vgTrollImpact(T,A){
     if(p.hp<=0) setTimeout(()=>{ if(Game.player.hp<=0 && Game.state==='surface') playerDie(); },900);
   }
   if(A.tgt && A.tgt.kind==='vil'){ const v=VG.people[A.tgt.i]; if(!V.vil[A.tgt.i].dead && !v.inside && Math.hypot(v.x-hx,v.z-hz)<2.6){ V.vil[A.tgt.i].dead=true; v.st='dead'; v.deadT=0; v.R.fade(0.1); log('A VILLAGER FALLS TO THE TROLL\'S CLUB!'); } }
-  if(A.tgt && A.tgt.kind==='house'){ const s=V.houses[A.tgt.i]; if(s.st==='ok'||s.st==='scorched'){ s.st='fire'; s.fireT=0; s.burn=Math.max(s.burn,0.15); log('A TROLL SMASHES A HOUSE — IT CATCHES FIRE!'); } }
+  if(A.tgt && A.tgt.kind==='house'){ T.smashCd=45+Math.random()*40; T.tgt=null; const s=V.houses[A.tgt.i]; if(s.st==='ok'||s.st==='scorched'){ s.st='fire'; s.fireT=0; s.burn=Math.max(s.burn,0.15); log('A TROLL SMASHES A HOUSE — IT CATCHES FIRE!'); } }
 }
 // your blade against a troll
 function vgPlayerStrike(){
   if(!VG.trolls) return;
   const P=SW.player, p=Game.player, V=vgTrollState(), fx=Math.sin(P.h), fz=Math.cos(P.h);
-  for(const T of VG.trolls){ if(T.st==='dead' || T.st==='lurk') continue;
+  for(const T of VG.trolls){ if(T.st==='dead' || T.st==='frozen') continue;
     const dx=T.x-P.x, dz=T.z-P.z, d=Math.hypot(dx,dz); if(d>3.1) continue;
     if((dx*fx+dz*fz)/(d||1)<0.35) continue;
     const s=V.trolls[VG.trolls.indexOf(T)], w=p.equipped.weapon||{atk:1}, now=SW.t;
@@ -3850,8 +3857,20 @@ function vgVillagerSiege(v,dt,V){
   if(v.inside){
     if(V.won){ v.inside=false; v.x=VG.chapel.door[0]+(Math.random()-0.5)*2; v.z=VG.chapel.door[1]+(Math.random()-0.5)*2; v.st='idle'; v.t=1; v.cheer=5; return false; }
     v.vis=false; return true; }
+  if(!V.siege && !V.won && VG.chapel){
+    if(v.idx<6){ v.inside=true; v.vis=false; return true; }
+    if(!v.cowerAt){ const c=VG.chapel, fx=c.door[0]-c.x, fz=c.door[1]-c.z, l=Math.hypot(fx,fz)||1, rx=fz/l, rz=-fx/l, o=(v.idx-7)*1.3; v.cowerAt=[c.door[0]+rx*o+fx/l*0.6, c.door[1]+rz*o+fz/l*0.6]; v.x=v.cowerAt[0]; v.z=v.cowerAt[1]; v.h=Math.atan2(fx,fz); }
+    v.talkCd-=dt; const P=SW.player;
+    if(Math.hypot(P.x-v.x,P.z-v.z)<3.2 && v.talkCd<=0){ v.talkCd=20+Math.random()*15; log('“'+pick(["THE TROLLS! THEY'RE TEARING THE VILLAGE APART!","OUR BLADES JUST BOUNCE OFF THEM. NOTHING CUTS THAT HIDE!","THE ELDER SAYS ONLY THE RUNE OF SUNDER CAN HURT THEM.","WE'RE SAFE IN THE CHAPEL... FOR NOW. PLEASE, FIND A WAY!","THEY SMASH A HOUSE, AND THE THATCH GOES UP LIKE STRAW."])+'”'); }
+    v.y=swHeight(v.x,v.z); v.vis=SW.player.z<-20 && camD()<70;
+    if(v.clip){ v.R.fade(0.25); v.clip=null; }
+    if(v.vis) v.R.pose(vgGait('cower',0,SW.t+v.idx),dt); return true;
+  }
+  if(V.siege && v.scatter>0){ v.scatter-=dt; const dx=v.tx-v.x, dz=v.tz-v.z;
+    if(Math.hypot(dx,dz)>0.6){ v.h=Math.atan2(dx,dz); let nx=v.x+Math.sin(v.h)*3.0*dt, nz=v.z+Math.cos(v.h)*3.0*dt; [nx,nz]=vgPushOut(nx,nz,0.35); v.x=nx; v.z=nz; }
+    v.ph+=3*dt*3.3; v.g=vgGait('run',v.ph,0); v.y=swHeight(v.x,v.z)+(v.g.bob||0); v.vis=camD()<70; if(v.vis) v.R.pose(v.g,dt); if(v.scatter<=0) v.st='shelter'; return true; }
   if(V.siege && VG.chapel){
-    const near=VG.trolls.some(T=>T.st!=='dead' && T.st!=='lurk' && Math.hypot(T.x-v.x,T.z-v.z)<16);
+    const near=VG.trolls.some(T=>T.st!=='dead' && Math.hypot(T.x-v.x,T.z-v.z)<16);
     if(near || v.st==='shelter'){
       if(v.st!=='shelter' && Math.random()<0.5) log('“'+pick(['TROLLS! RUN FOR THE CHAPEL!','TO THE CHAPEL, QUICKLY!','HELP! IT\'S COMING THIS WAY!'])+'”');
       v.st='shelter'; const tx=VG.chapel.door[0], tz=VG.chapel.door[1], dx=tx-v.x, dz=tz-v.z, d=Math.hypot(dx,dz);
